@@ -33,7 +33,7 @@ bash <(curl -sSL https://raw.githubusercontent.com/aurosk-star/aurosk-im/main/de
 - **GHCR 预构建镜像（默认）**：`docker compose pull` 后 `docker compose up -d`，默认镜像 `ghcr.io/aurosk-star/aurosk-im:latest`，支持 `amd64/arm64`，可通过 `IM_IMAGE` 指定版本（如 `ghcr.io/aurosk-star/aurosk-im:1.0.0`）。
 - **本地源码构建**：`docker compose up -d --build`，由 `deploy/Dockerfile` 构建本地镜像。
 
-重复运行会读取现有 `.env` 作为默认值并备份旧文件；`AUROSK_IMAGE_MODE=1|2` 可预设镜像来源，`IM_IMAGE` 可指定镜像地址。
+重复运行会读取现有 `.env` 作为默认值并备份旧文件；`AUROSK_IMAGE_MODE=1|2` 可预设镜像来源，`IM_IMAGE` 可指定镜像地址。脚本执行 `docker compose` 时会自动传入 `--env-file .env`；若之后在仓库根目录手动复跑 compose，请同样加上 `--env-file .env`（或显式导出环境变量）。
 
 仓库提供 `deploy/docker-compose.im.yml`，包含：
 

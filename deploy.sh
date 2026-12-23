@@ -237,6 +237,7 @@ banner
 bootstrap_repo
 cd "$REPO_DIR"
 ENV_FILE="$REPO_DIR/.env"
+COMPOSE_ENV_ARGS=(--env-file "$ENV_FILE")
 
 echo ""
 printf "${BOLD}${CYAN}━━━ 1/9 部署模式 ━━━${NC}\n"
@@ -572,13 +573,13 @@ ask_yes_no "是否立即构建并启动 Docker Compose 服务" "y" START_NOW
 print_summary "$ENV_FILE"
 if [[ "$START_NOW" == "1" ]]; then
   if [[ "$IMAGE_MODE" == "pull" ]]; then
-    info "执行: ${COMPOSE_CMD[*]} -f $COMPOSE_FILE pull"
-    "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" pull
-    info "执行: ${COMPOSE_CMD[*]} -f $COMPOSE_FILE up -d"
-    "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" up -d
+    info "执行: ${COMPOSE_CMD[*]} -f $COMPOSE_FILE --env-file $ENV_FILE pull"
+    "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" "${COMPOSE_ENV_ARGS[@]}" pull
+    info "执行: ${COMPOSE_CMD[*]} -f $COMPOSE_FILE --env-file $ENV_FILE up -d"
+    "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" "${COMPOSE_ENV_ARGS[@]}" up -d
   else
-    info "执行: ${COMPOSE_CMD[*]} -f $COMPOSE_FILE up -d --build"
-    "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" up -d --build
+    info "执行: ${COMPOSE_CMD[*]} -f $COMPOSE_FILE --env-file $ENV_FILE up -d --build"
+    "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" "${COMPOSE_ENV_ARGS[@]}" up -d --build
   fi
   echo ""
   info "等待健康检查..."
@@ -592,14 +593,14 @@ if [[ "$START_NOW" == "1" ]]; then
     sleep 2
   done
   warn "健康检查超时，请执行以下命令查看日志："
-  echo "  ${COMPOSE_CMD[*]} -f $COMPOSE_FILE logs -f"
+  echo "  ${COMPOSE_CMD[*]} -f $COMPOSE_FILE --env-file $ENV_FILE logs -f"
 else
   echo "  稍后手动启动:"
   if [[ "$IMAGE_MODE" == "pull" ]]; then
-    echo "    ${COMPOSE_CMD[*]} -f $COMPOSE_FILE pull"
-    echo "    ${COMPOSE_CMD[*]} -f $COMPOSE_FILE up -d"
+    echo "    ${COMPOSE_CMD[*]} -f $COMPOSE_FILE --env-file $ENV_FILE pull"
+    echo "    ${COMPOSE_CMD[*]} -f $COMPOSE_FILE --env-file $ENV_FILE up -d"
   else
-    echo "    ${COMPOSE_CMD[*]} -f $COMPOSE_FILE up -d --build"
+    echo "    ${COMPOSE_CMD[*]} -f $COMPOSE_FILE --env-file $ENV_FILE up -d --build"
   fi
   echo ""
 fi
