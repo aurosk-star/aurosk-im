@@ -19,10 +19,11 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldfl
     && CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/im-migrate ./cmd/im-migrate
 
 # ---------- 运行阶段 ----------
-FROM alpine:3.20
+FROM alpine:3.22
 
-# CA 证书用于 HTTPS 出站，tzdata 保证时区正确
-RUN apk add --no-cache ca-certificates tzdata \
+# 升级基础镜像安全补丁，并安装 CA 证书与 tzdata
+RUN apk upgrade --no-cache \
+    && apk add --no-cache ca-certificates tzdata \
     && addgroup -S im \
     && adduser -S -G im -h /app im
 
