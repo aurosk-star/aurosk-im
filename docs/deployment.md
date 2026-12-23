@@ -537,7 +537,7 @@ func main() {
 客户端拿到主程序返回的 IM 地址与 token 后：
 
 - REST 请求 `https://im.example.com/api/v1/conversations*`，请求头 `Authorization: Bearer <token>`；
-- WebSocket 连接 `wss://im.example.com/ws?token=<token>`，聊天帧与 `notif` 通知帧复用同一连接。
+- WebSocket 连接 `wss://im.example.com/ws`，通过子协议 `Sec-WebSocket-Protocol: heart-im, token.<token>` 传递凭证（或 `Authorization: Bearer`），聊天帧与 `notif` 通知帧复用同一连接。
 
 ## 11. 灰度切换（legacy → im）与回滚
 

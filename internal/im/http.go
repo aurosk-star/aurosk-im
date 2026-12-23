@@ -806,8 +806,30 @@ func (h *httpHandler) recallMessage(c *gin.Context) {
 
 // ---------- WebSocket ----------
 
+// wsAuthToken extracts the client token from the Authorization header or the
+// "token.<jwt>" WebSocket subprotocol, so credentials never appear in URLs/logs.
+func wsAuthToken(r *http.Request) string {
+	if auth := strings.TrimSpace(r.Header.Get("Authorization")); strings.HasPrefix(strings.ToLower(auth), "bearer ") {
+		if token := strings.TrimSpace(auth[7:]); token != "" {
+			return token
+		}
+	}
+	for _, proto := range gorilla.Subprotocols(r) {
+		if strings.HasPrefix(proto, "token.") {
+			if token := strings.TrimSpace(strings.TrimPrefix(proto, "token.")); token != "" {
+				return token
+			}
+		}
+	}
+	return ""
+}
+
 func (h *httpHandler) wsUpgrade(c *gin.Context) {
-	token := c.Query("token")
+	token := wsAuthToken(c.Request)
+	if token == "" {
+		respondAuthError(c, http.StatusUnauthorized, "missing token")
+		return
+	}
 	claims, err := h.auth.ParseToken(token)
 	if err != nil {
 		slog.Warn("im ws invalid token", "origin", c.Request.Header.Get("Origin"), "error", err)
@@ -829,7 +851,8 @@ func (h *httpHandler) wsUpgrade(c *gin.Context) {
 	}
 
 	upgrader := gorilla.Upgrader{
-		CheckOrigin: func(r *http.Request) bool { return true },
+		CheckOrigin:  func(r *http.Request) bool { return true },
+		Subprotocols: []string{"heart-im"},
 	}
 	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {

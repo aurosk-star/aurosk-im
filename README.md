@@ -211,7 +211,7 @@ im:
 
 WebSocket：
 
-- `GET /ws?token=<token>`：连接后下发 `sync` 帧；入站 `message`/`read`/`typing`/`recall`/`ping`，出站 `message`/`ack`/`read_sync`/`recall`/`typing`/`pong`/`notif`/`group_event`/`rate_limit`/`error`。群创建/资料变更/成员增减/角色变更/转让/解散会向相关成员推送 `group_event`。
+- `GET /ws`（`Sec-WebSocket-Protocol: heart-im, token.<token>` 或 `Authorization: Bearer <token>`）：连接后下发 `sync` 帧；入站 `message`/`read`/`typing`/`recall`/`ping`，出站 `message`/`ack`/`read_sync`/`recall`/`typing`/`pong`/`notif`/`group_event`/`rate_limit`/`error`。群创建/资料变更/成员增减/角色变更/转让/解散会向相关成员推送 `group_event`。
 
 内置监控面板与集群视图：
 

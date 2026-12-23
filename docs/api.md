@@ -4,7 +4,7 @@
 
 - 服务端 API 前缀：`/api/im/v1`（主程序调用，应用级鉴权）
 - 客户端 API 前缀：`/api/v1`（客户端直连，用户级 Bearer Token 鉴权）
-- WebSocket：`/ws?token=<client_token>`
+- WebSocket：`/ws`（子协议 `heart-im, token.<client_token>` 或 `Authorization: Bearer`）
 - 健康检查与运维：`/health`、`/ready`、`/api/im/v1/health`、`/metrics`
 
 ## 1. 通用约定
@@ -744,12 +744,15 @@ Idempotency-Key: <幂等键>
 ### 5.1 连接
 
 ```text
-GET /ws?token=<client_token>
+GET /ws
+Sec-WebSocket-Protocol: heart-im, token.<client_token>
 ```
+
+也支持 `Authorization: Bearer <client_token>` 请求头（非浏览器客户端）。服务端选择并回显子协议 `heart-im`。禁止通过 URL query 传递 token。
 
 升级为 WebSocket 前校验：
 
-1. `token` 必须有效（HS256 JWT，未过期且含 `app_id`、`uid`）；无效返回 HTTP 401 `{"code":1000,"msg":"invalid token"}`。
+1. `token` 必须有效（HS256 JWT，未过期且含 `app_id`、`uid`）；无效或缺失返回 HTTP 401 `{"code":1000,"msg":"invalid token"}` / `missing token`。
 2. 应用必须存在且未禁用；不存在返回 401 `code=1000`，禁用返回 403 `code=-1` `应用已禁用`。
 3. 用户必须存在且状态为空或 `active`，`ver` 必须等于当前 `token_version`；禁用返回 403 `code=-1` `账号已被禁用`，版本不匹配返回 401 `code=1000` `Token 已失效，请重新登录`。
 4. Origin 白名单校验（见 `docs/deployment.md` 的 CORS 与 Origin 白名单章节）；不通过返回 HTTP 403 `origin not allowed`。无 Origin 请求（非浏览器客户端）始终允许；白名单为空时允许所有 Origin。

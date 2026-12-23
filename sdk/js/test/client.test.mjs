@@ -148,8 +148,9 @@ test('401 时强制刷新会话并重试一次，再次 401 触发 onAuthError',
 
 class FakeWebSocket {
   static instances = [];
-  constructor(url) {
+  constructor(url, protocols) {
     this.url = url;
+    this.protocols = protocols;
     this.readyState = 0;
     this.sent = [];
     this.closed = false;
@@ -184,7 +185,8 @@ test('WebSocket 连接、ping/pong、消息分发与断开', async () => {
 
   await client.connect();
   const ws = FakeWebSocket.instances[0];
-  assert.equal(ws.url, 'wss://im.example.com/ws?token=tok-1');
+  assert.equal(ws.url, 'wss://im.example.com/ws');
+  assert.deepEqual(ws.protocols, ['heart-im', 'token.tok-1']);
   ws.open();
   assert.equal(client.getState(), 'connected');
   assert.deepEqual(states, ['connecting', 'connected']);

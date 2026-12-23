@@ -421,8 +421,7 @@ export class IMClient {
       throw new IMError('当前环境不支持 WebSocket', -1, 0);
     }
     this.setState(this.retryCount > 0 ? 'reconnecting' : 'connecting');
-    const sep = session.ws_url.includes('?') ? '&' : '?';
-    const ws = new WSImpl(`${session.ws_url}${sep}token=${encodeURIComponent(session.token)}`);
+    const ws = new WSImpl(session.ws_url, ['heart-im', `token.${session.token}`]);
     this.ws = ws;
     ws.onopen = () => {
       if (this.ws !== ws) return;

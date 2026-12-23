@@ -1,6 +1,6 @@
 {
   "name": "@aurosk-star/im-sdk-js",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Client-side TypeScript SDK for aurosk-IM (browser / React Native): session, REST and WebSocket",
   "license": "Apache-2.0",
   "author": "aurosk-star",

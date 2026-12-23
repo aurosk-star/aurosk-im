@@ -90,12 +90,15 @@ func decodeData[T any](t *testing.T, env envelope) T {
 
 func dialWS(t *testing.T, serverURL, token, origin string) (*websocket.Conn, *http.Response, error) {
 	t.Helper()
-	wsURL := "ws" + strings.TrimPrefix(serverURL, "http") + "/ws?token=" + url.QueryEscape(token)
+	wsURL := "ws" + strings.TrimPrefix(serverURL, "http") + "/ws"
 	header := http.Header{}
 	if origin != "" {
 		header.Set("Origin", origin)
 	}
-	dialer := websocket.Dialer{HandshakeTimeout: 3 * time.Second}
+	dialer := websocket.Dialer{
+		HandshakeTimeout: 3 * time.Second,
+		Subprotocols:     []string{"heart-im", "token." + token},
+	}
 	return dialer.Dial(wsURL, header)
 }
 
