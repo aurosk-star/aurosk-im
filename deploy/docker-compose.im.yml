@@ -15,7 +15,7 @@ services:
         hard: 65536
     ports:
       # 仅绑定本机回环，便于本地 go run 调试；生产环境可删除此端口映射
-      - "127.0.0.1:27017:27017"
+      - "127.0.0.1:${IM_MONGO_HOST_PORT:-27017}:27017"
     volumes:
       - im_mongo_data:/data/db
     healthcheck:

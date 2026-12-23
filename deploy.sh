@@ -332,6 +332,11 @@ valid_mongo "$MONGO_URI" || error "MongoDB URI 必须以 mongodb:// 或 mongodb+
 ask "MongoDB 数据库名" "$(env_default IM_MONGO_DATABASE "heart_im")" MONGO_DATABASE
 ask "MongoDB 连接超时" "$(env_default IM_MONGO_CONNECT_TIMEOUT "10s")" MONGO_CONNECT_TIMEOUT
 valid_duration "$MONGO_CONNECT_TIMEOUT" || error "MongoDB 连接超时格式无效（如 10s）"
+MONGO_HOST_PORT="$(env_default IM_MONGO_HOST_PORT "27017")"
+if [[ "$DEPLOY_MODE" == "compose-single" ]]; then
+  ask "MongoDB 宿主机端口（仅绑定 127.0.0.1）" "$MONGO_HOST_PORT" MONGO_HOST_PORT
+  valid_port "$MONGO_HOST_PORT" || error "无效端口: $MONGO_HOST_PORT"
+fi
 
 echo ""
 printf "${BOLD}${CYAN}━━━ 4/9 鉴权密钥 ━━━${NC}\n"
@@ -532,6 +537,9 @@ else
   write_env_var IM_HOST_PORT "$HOST_PORT"
   write_env_var IM_PUBLIC_BASE_URL "$PUBLIC_BASE_URL"
   write_env_var IM_PUBLIC_WS_URL "$PUBLIC_WS_URL"
+fi
+if [[ "$DEPLOY_MODE" == "compose-single" ]]; then
+  write_env_var IM_MONGO_HOST_PORT "$MONGO_HOST_PORT"
 fi
 write_env_var AUROSK_IMAGE_MODE "$IMAGE_MODE_CHOICE"
 write_env_var IM_IMAGE "$IM_IMAGE"

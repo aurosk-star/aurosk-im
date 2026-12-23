@@ -37,7 +37,7 @@ bash <(curl -sSL https://raw.githubusercontent.com/aurosk-star/aurosk-im/main/de
 
 仓库提供 `deploy/docker-compose.im.yml`，包含：
 
-- `im-mongo`：`mongo:7`，单节点副本集 `rs0`，`--bind_ip_all`，`ulimit nofile 65536`，数据卷 `im_mongo_data`
+- `im-mongo`：`mongo:7`，单节点副本集 `rs0`，`--bind_ip_all`，`ulimit nofile 65536`，数据卷 `im_mongo_data`；宿主机调试端口由 `IM_MONGO_HOST_PORT` 控制（默认 `127.0.0.1:27017`，冲突时可改端口或删除该映射）
 - `im-mongo-init`：一次性初始化容器，等待 `im-mongo` 健康后执行 `rs.initiate({_id:"rs0",members:[{_id:0,host:"im-mongo:27017"}]})`，并等待主节点就绪
 - `im`：默认使用 `${IM_IMAGE:-ghcr.io/aurosk-star/aurosk-im:latest}` 预构建镜像，同时保留 `build` 配置用于本地源码构建；暴露 `8081:8081`，通过环境变量注入配置；各服务已配置 `deploy.resources.limits`（Mongo 2C/2G、IM 1C/1G），生产可按压测结果调整
 
