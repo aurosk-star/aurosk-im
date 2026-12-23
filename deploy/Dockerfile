@@ -1,7 +1,11 @@
 # syntax=docker/dockerfile:1
 
 # ---------- 构建阶段 ----------
-FROM golang:1.26-alpine AS build
+# 使用构建机原生平台，通过 TARGETOS/TARGETARCH 交叉编译目标架构二进制，避免多架构 QEMU 编译过慢。
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
 
 WORKDIR /src
 
@@ -11,15 +15,14 @@ RUN go mod download
 
 # 复制源码并静态编译 IM 服务与迁移工具
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/im ./cmd/im \
-    && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/im-migrate ./cmd/im-migrate
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/im ./cmd/im \
+    && CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/im-migrate ./cmd/im-migrate
 
 # ---------- 运行阶段 ----------
-FROM alpine:3.22
+FROM alpine:3.20
 
-# 升级基础镜像内已发布的系统安全补丁，并安装 CA 证书与时区数据
-RUN apk upgrade --no-cache \
-    && apk add --no-cache ca-certificates tzdata \
+# CA 证书用于 HTTPS 出站，tzdata 保证时区正确
+RUN apk add --no-cache ca-certificates tzdata \
     && addgroup -S im \
     && adduser -S -G im -h /app im
 
@@ -32,7 +35,7 @@ COPY config/im.example.yaml /etc/im/im.yaml
 
 USER im
 
-EXPOSE 8081 9090
+EXPOSE 8081
 
 ENTRYPOINT ["/usr/local/bin/im"]
 CMD ["-config", "/etc/im/im.yaml"]
