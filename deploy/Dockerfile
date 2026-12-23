@@ -15,10 +15,11 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/im ./cm
     && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/im-migrate ./cmd/im-migrate
 
 # ---------- 运行阶段 ----------
-FROM alpine:3.20
+FROM alpine:3.22
 
-# CA 证书用于 HTTPS 出站，tzdata 保证时区正确
-RUN apk add --no-cache ca-certificates tzdata \
+# 升级基础镜像内已发布的系统安全补丁，并安装 CA 证书与时区数据
+RUN apk upgrade --no-cache \
+    && apk add --no-cache ca-certificates tzdata \
     && addgroup -S im \
     && adduser -S -G im -h /app im
 
@@ -31,7 +32,7 @@ COPY config/im.example.yaml /etc/im/im.yaml
 
 USER im
 
-EXPOSE 8081
+EXPOSE 8081 9090
 
 ENTRYPOINT ["/usr/local/bin/im"]
 CMD ["-config", "/etc/im/im.yaml"]
