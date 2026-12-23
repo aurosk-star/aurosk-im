@@ -120,8 +120,10 @@ func New(opts Options) (*Manager, error) {
 	if opts.BindPort > 0 {
 		cfg.BindPort = opts.BindPort
 	}
-	if strings.TrimSpace(opts.AdvertiseAddr) != "" {
-		cfg.AdvertiseAddr = strings.TrimSpace(opts.AdvertiseAddr)
+	if adv := strings.TrimSpace(opts.AdvertiseAddr); adv != "" {
+		cfg.AdvertiseAddr = adv
+	} else if auto := resolveAdvertiseAddr(cfg.BindAddr); auto != "" {
+		cfg.AdvertiseAddr = auto
 	}
 	if opts.AdvertisePort > 0 {
 		cfg.AdvertisePort = opts.AdvertisePort
@@ -158,6 +160,55 @@ func New(opts Options) (*Manager, error) {
 	m.wg.Add(1)
 	go m.retryJoin()
 	return m, nil
+}
+
+// resolveAdvertiseAddr 在未显式配置 advertise_addr 且监听通配地址时，
+// 自动选择首个非回环 IPv4，避免 memberlist 在容器网络中选择 127.0.0.1。
+func resolveAdvertiseAddr(bindAddr string) string {
+	bindAddr = strings.TrimSpace(bindAddr)
+	if bindAddr != "" && bindAddr != "0.0.0.0" && bindAddr != "::" {
+		return ""
+	}
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		return ""
+	}
+	var candidates []net.IP
+	for _, iface := range ifaces {
+		if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		addrs, err := iface.Addrs()
+		if err != nil {
+			continue
+		}
+		for _, addr := range addrs {
+			switch v := addr.(type) {
+			case *net.IPNet:
+				candidates = append(candidates, v.IP)
+			case *net.IPAddr:
+				candidates = append(candidates, v.IP)
+			}
+		}
+	}
+	return chooseAdvertiseIPv4(candidates)
+}
+
+func chooseAdvertiseIPv4(ips []net.IP) string {
+	fallback := ""
+	for _, ip := range ips {
+		ip4 := ip.To4()
+		if ip4 == nil || ip4.IsLoopback() || ip4.IsLinkLocalUnicast() || ip4.IsUnspecified() {
+			continue
+		}
+		if ip4.IsPrivate() {
+			return ip4.String()
+		}
+		if fallback == "" {
+			fallback = ip4.String()
+		}
+	}
+	return fallback
 }
 
 func normalizeSeeds(seeds []string) []string {

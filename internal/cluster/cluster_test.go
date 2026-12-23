@@ -222,6 +222,29 @@ func freePort(t *testing.T) int {
 	return 0
 }
 
+func TestChooseAdvertiseIPv4(t *testing.T) {
+	ip := func(s string) net.IP { return net.ParseIP(s) }
+	cases := []struct {
+		name string
+		ips  []net.IP
+		want string
+	}{
+		{name: "skip loopback and pick private", ips: []net.IP{ip("127.0.0.1"), ip("172.22.0.7")}, want: "172.22.0.7"},
+		{name: "skip link-local", ips: []net.IP{ip("169.254.1.2"), ip("10.0.0.5")}, want: "10.0.0.5"},
+		{name: "fallback to public", ips: []net.IP{ip("127.0.0.1"), ip("8.8.8.8")}, want: "8.8.8.8"},
+		{name: "only loopback", ips: []net.IP{ip("127.0.0.1"), ip("::1")}, want: ""},
+		{name: "empty", ips: nil, want: ""},
+	}
+	for _, tc := range cases {
+		if got := chooseAdvertiseIPv4(tc.ips); got != tc.want {
+			t.Fatalf("%s: got %q want %q", tc.name, got, tc.want)
+		}
+	}
+	if got := resolveAdvertiseAddr("127.0.0.1"); got != "" {
+		t.Fatalf("explicit bind address should not auto-detect, got %q", got)
+	}
+}
+
 func waitFor(t *testing.T, timeout time.Duration, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
