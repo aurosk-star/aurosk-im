@@ -127,7 +127,6 @@ services:
     environment:
       <<: *im-common-env
       IM_CLUSTER_NODE_ID: im-1
-      IM_CLUSTER_ADVERTISE_ADDR: im-1
       IM_CLUSTER_GRPC_ADDR: im-1:9090
       IM_CLUSTER_INTERNAL_URL: http://im-1:8081
       IM_CLUSTER_SEEDS: im-2:7946,im-3:7946
@@ -143,7 +142,6 @@ services:
     environment:
       <<: *im-common-env
       IM_CLUSTER_NODE_ID: im-2
-      IM_CLUSTER_ADVERTISE_ADDR: im-2
       IM_CLUSTER_GRPC_ADDR: im-2:9090
       IM_CLUSTER_INTERNAL_URL: http://im-2:8081
       IM_CLUSTER_SEEDS: im-1:7946,im-3:7946
@@ -159,7 +157,6 @@ services:
     environment:
       <<: *im-common-env
       IM_CLUSTER_NODE_ID: im-3
-      IM_CLUSTER_ADVERTISE_ADDR: im-3
       IM_CLUSTER_GRPC_ADDR: im-3:9090
       IM_CLUSTER_INTERNAL_URL: http://im-3:8081
       IM_CLUSTER_SEEDS: im-1:7946,im-2:7946

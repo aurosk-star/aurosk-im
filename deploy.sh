@@ -391,17 +391,17 @@ if [[ "$DEPLOY_MODE" == "compose-cluster" || "$DEPLOY_MODE" == "compose-single" 
   fi
   if [[ "$CLUSTER_ENABLED" == "true" ]]; then
     if [[ "$DEPLOY_MODE" == "compose-cluster" ]]; then
-      info "Compose 集群模板固定为 im-1 / im-2 / im-3，Gossip 端口 7946，节点间自动组成集群"
+      info "Compose 集群模板固定为 im-1 / im-2 / im-3，Gossip 端口 7946，节点间自动组成集群（advertise 地址由容器网络自动探测）"
       CLUSTER_NODE_ID="im-1"
-      CLUSTER_ADVERTISE_ADDR="im-1"
+      CLUSTER_ADVERTISE_ADDR=""
       CLUSTER_GRPC_ADDR="im-1:9090"
       CLUSTER_INTERNAL_URL="http://im-1:8081"
     elif [[ "$DEPLOY_MODE" == "compose-single" ]]; then
-      info "单机 Compose 服务名为 im，节点自身即单节点集群（1 个成员）"
+      info "单机 Compose 服务名为 im，节点自身即单节点集群（1 个成员，advertise 地址由容器网络自动探测）"
       CLUSTER_NODE_ID="im-1"
       CLUSTER_BIND_ADDR="0.0.0.0"
       CLUSTER_BIND_PORT="7946"
-      CLUSTER_ADVERTISE_ADDR="im"
+      CLUSTER_ADVERTISE_ADDR=""
       CLUSTER_ADVERTISE_PORT="7946"
       CLUSTER_GRPC_ADDR="im:9090"
       CLUSTER_INTERNAL_URL="http://im:8081"
