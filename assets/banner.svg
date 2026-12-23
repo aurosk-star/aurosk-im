@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f0d0b"/>
+      <stop offset="1" stop-color="#090807"/>
+    </linearGradient>
+    <radialGradient id="rightGlow" cx="0.72" cy="0.48" r="0.5">
+      <stop offset="0" stop-color="#ff6b35" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ff6b35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a4c"/>
+      <stop offset="0.55" stop-color="#ff6b35"/>
+      <stop offset="1" stop-color="#ffb36b"/>
+    </linearGradient>
+    <linearGradient id="chip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1714"/>
+      <stop offset="1" stop-color="#12100e"/>
+    </linearGradient>
+    <filter id="chipShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+    <g id="mark">
+      <path d="M 256 148 L 170 362 M 256 148 L 342 362 M 204 292 L 308 292" stroke="url(#orange)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="256" cy="148" r="27" fill="#fff4ea" stroke="#ff6b35" stroke-width="10"/>
+      <circle cx="170" cy="362" r="22" fill="#ff8a4c" stroke="#2a160e" stroke-width="8"/>
+      <circle cx="342" cy="362" r="22" fill="#38bdf8" stroke="#0e1d27" stroke-width="8"/>
+      <circle cx="256" cy="292" r="12" fill="#fff4ea"/>
+    </g>
+  </defs>
+
+  <!-- outer panel -->
+  <rect x="8" y="8" width="1184" height="404" rx="22" fill="url(#panel)"/>
+  <rect x="8" y="8" width="1184" height="404" rx="22" fill="url(#rightGlow)"/>
+  <rect x="8.5" y="8.5" width="1183" height="403" rx="21.5" fill="none" stroke="#2b211b" stroke-width="1.5"/>
+
+  <!-- corner ticks -->
+  <g stroke="#6b4633" stroke-width="2" stroke-linecap="round" opacity="0.8">
+    <path d="M 34 54 L 34 34 L 54 34"/>
+    <path d="M 1166 54 L 1166 34 L 1146 34"/>
+    <path d="M 34 366 L 34 386 L 54 386"/>
+    <path d="M 1166 366 L 1166 386 L 1146 386"/>
+  </g>
+
+  <!-- left copy -->
+  <rect x="78" y="86" width="316" height="32" rx="16" fill="#ff6b35" fill-opacity="0.07" stroke="#ff6b35" stroke-opacity="0.3"/>
+  <circle cx="98" cy="102" r="4" fill="#ff7a3d"/>
+  <text x="112" y="106.5" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.6" fill="#ffb38a">SELF-HOSTED · MULTI-TENANT · MONGODB</text>
+
+  <text x="78" y="214" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="86" font-weight="800" letter-spacing="-3">
+    <tspan fill="#f7f2ea">aurosk</tspan><tspan fill="#ff6b35">IM</tspan>
+  </text>
+  <text x="80" y="262" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="24" font-weight="500" fill="#d9d1c8">Single-Binary Real-Time Engine.</text>
+
+  <g font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="13" font-weight="600" fill="#bdb3a9">
+    <circle cx="86" cy="314" r="4" fill="#ff6b35"/>
+    <text x="98" y="318.5">Chat</text>
+    <circle cx="158" cy="314" r="4" fill="#ffb36b"/>
+    <text x="170" y="318.5">Group</text>
+    <circle cx="240" cy="314" r="4" fill="#38bdf8"/>
+    <text x="252" y="318.5">WebSocket</text>
+    <circle cx="352" cy="314" r="4" fill="#3ddc97"/>
+    <text x="364" y="318.5">gRPC Cluster</text>
+    <circle cx="472" cy="314" r="4" fill="#ff8a4c"/>
+    <text x="484" y="318.5">Admin UI</text>
+  </g>
+  <text x="80" y="352" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11.5" letter-spacing="1.1" fill="#7f756c">REST + WS · MONGODB REPLICA SET · EMBEDDED ADMIN · CI/CD</text>
+
+  <!-- right network diagram -->
+  <g transform="translate(0, 0)">
+    <circle cx="862" cy="208" r="152" fill="none" stroke="#ff6b35" stroke-opacity="0.16" stroke-width="1.5"/>
+    <circle cx="862" cy="208" r="122" fill="none" stroke="#ff6b35" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="3 9"/>
+    <circle cx="862" cy="208" r="92" fill="none" stroke="#ff6b35" stroke-opacity="0.28" stroke-width="2"/>
+    <path d="M 714 208 A 148 148 0 0 1 800 74" fill="none" stroke="#ff7a3d" stroke-opacity="0.7" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 924 74 A 148 148 0 0 1 1010 208" fill="none" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 1010 240 A 148 148 0 0 1 924 344" fill="none" stroke="#3ddc97" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 800 344 A 148 148 0 0 1 714 240" fill="none" stroke="#ffb36b" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- radial ticks -->
+    <g stroke="#ff8a4c" stroke-opacity="0.35" stroke-width="2">
+      <path d="M 862 44 L 862 58"/>
+      <path d="M 862 358 L 862 372"/>
+      <path d="M 698 208 L 712 208"/>
+      <path d="M 1012 208 L 1026 208"/>
+    </g>
+
+    <!-- center logo tile -->
+    <rect x="790" y="136" width="144" height="144" rx="30" fill="#13100e" stroke="#3a2418" stroke-width="2"/>
+    <rect x="798" y="144" width="128" height="128" rx="24" fill="none" stroke="#ff6b35" stroke-opacity="0.2"/>
+    <use href="#mark" transform="translate(820.48 166.48) scale(0.1625)"/>
+    <text x="862" y="268" text-anchor="middle" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="8.5" letter-spacing="1.6" fill="#ff9a66">ONE BINARY</text>
+
+    <!-- orbit labels -->
+    <g font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="10" fill="#7e736a">
+      <text x="862" y="34" text-anchor="middle">001</text>
+      <text x="1042" y="212">010</text>
+      <text x="862" y="392" text-anchor="middle">011</text>
+      <text x="668" y="212">100</text>
+    </g>
+
+    <!-- feature chips -->
+    <g filter="url(#chipShadow)">
+      <g>
+        <rect x="520" y="92" width="164" height="36" rx="10" fill="url(#chip)" stroke="#3a2a20"/>
+        <circle cx="538" cy="110" r="4" fill="#ff6b35"/>
+        <text x="550" y="114.5" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#f2e9df">gRPC · Cluster</text>
+      </g>
+      <g>
+        <rect x="984" y="92" width="164" height="36" rx="10" fill="url(#chip)" stroke="#24323a"/>
+        <circle cx="1002" cy="110" r="4" fill="#38bdf8"/>
+        <text x="1014" y="114.5" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#f2e9df">WebSocket · WS</text>
+      </g>
+      <g>
+        <rect x="560" y="292" width="194" height="36" rx="10" fill="url(#chip)" stroke="#22342b"/>
+        <circle cx="578" cy="310" r="4" fill="#3ddc97"/>
+        <text x="590" y="314.5" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#f2e9df">MongoDB · ReplicaSet</text>
+      </g>
+      <g>
+        <rect x="986" y="292" width="174" height="36" rx="10" fill="url(#chip)" stroke="#3a2a20"/>
+        <circle cx="1004" cy="310" r="4" fill="#ffb36b"/>
+        <text x="1016" y="314.5" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#f2e9df">Admin UI · Embedded</text>
+      </g>
+    </g>
+
+    <!-- connector lines from chips to orbit -->
+    <g stroke="#ff6b35" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="3 5">
+      <path d="M 684 112 L 760 140"/>
+      <path d="M 984 112 L 962 140"/>
+      <path d="M 754 306 L 770 286"/>
+      <path d="M 986 306 L 964 286"/>
+    </g>
+    <circle cx="760" cy="140" r="3" fill="#ff8a4c"/>
+    <circle cx="962" cy="140" r="3" fill="#38bdf8"/>
+    <circle cx="770" cy="286" r="3" fill="#3ddc97"/>
+    <circle cx="964" cy="286" r="3" fill="#ffb36b"/>
+  </g>
+</svg>

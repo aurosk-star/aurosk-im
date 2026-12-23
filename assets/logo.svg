@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16110e"/>
+      <stop offset="1" stop-color="#0a0908"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a4c"/>
+      <stop offset="0.55" stop-color="#ff6b35"/>
+      <stop offset="1" stop-color="#ffb36b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.62">
+      <stop offset="0" stop-color="#ff6b35" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#ff6b35" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#bg)"/>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#glow)"/>
+  <rect x="14" y="14" width="484" height="484" rx="106" fill="none" stroke="#3a2318" stroke-width="3"/>
+  <rect x="30" y="30" width="452" height="452" rx="92" fill="none" stroke="#ff6b35" stroke-opacity="0.18" stroke-width="2"/>
+
+  <!-- orbit rings -->
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#ff6b35" stroke-opacity="0.22" stroke-width="3" stroke-dasharray="4 14"/>
+  <path d="M 98 256 A 158 158 0 0 1 256 98" fill="none" stroke="#ff7a3d" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 414 256 A 158 158 0 0 1 256 414" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- network nodes -->
+  <g stroke="url(#orange)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#soft)" opacity="0.55">
+    <path d="M 256 148 L 170 362"/>
+    <path d="M 256 148 L 342 362"/>
+    <path d="M 204 292 L 308 292"/>
+  </g>
+  <g stroke="url(#orange)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M 256 148 L 170 362"/>
+    <path d="M 256 148 L 342 362"/>
+    <path d="M 204 292 L 308 292"/>
+  </g>
+
+  <!-- nodes -->
+  <circle cx="256" cy="148" r="27" fill="#fff4ea" stroke="#ff6b35" stroke-width="10"/>
+  <circle cx="170" cy="362" r="22" fill="#ff8a4c" stroke="#2a160e" stroke-width="8"/>
+  <circle cx="342" cy="362" r="22" fill="#38bdf8" stroke="#0e1d27" stroke-width="8"/>
+  <circle cx="256" cy="292" r="12" fill="#fff4ea"/>
+
+  <!-- corner ticks -->
+  <g stroke="#7a4a30" stroke-width="4" stroke-linecap="round" opacity="0.75">
+    <path d="M 64 96 L 64 64 L 96 64"/>
+    <path d="M 416 64 L 448 64 L 448 96"/>
+    <path d="M 64 416 L 64 448 L 96 448"/>
+    <path d="M 416 448 L 448 448 L 448 416"/>
+  </g>
+</svg>

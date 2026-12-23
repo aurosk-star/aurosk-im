@@ -1,4 +1,19 @@
-# aurosk-IM
+<p align="center">
+  <img src="assets/logo.svg" width="88" height="88" alt="aurosk-IM logo" />
+</p>
+
+<h1 align="center">aurosk-IM</h1>
+
+<p align="center">
+  <img src="assets/banner.png" alt="aurosk-IM banner" width="100%" />
+</p>
+
+[![CI](https://img.shields.io/github/actions/workflow/status/aurosk-star/aurosk-im/ci.yml?branch=main&label=CI)](https://github.com/aurosk-star/aurosk-im/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/aurosk-star/aurosk-im?label=release&color=orange)](https://github.com/aurosk-star/aurosk-im/releases)
+[![Docker](https://img.shields.io/github/actions/workflow/status/aurosk-star/aurosk-im/release.yml?label=docker&logo=github)](https://github.com/aurosk-star/aurosk-im/actions/workflows/release.yml)
+[![GHCR](https://img.shields.io/badge/GHCR-ghcr.io%2Faurosk--star%2Faurosk--im-blue?logo=github)](https://github.com/aurosk-star/aurosk-im/pkgs/container/aurosk-im)
+[![Go](https://img.shields.io/github/go-mod/go-version/aurosk-star/aurosk-im?label=go)](go.mod)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 独立部署、多租户的即时通讯（IM）服务，采用「主程序轻接入 + 客户端直连 IM」的服务形态。
 
@@ -110,7 +125,19 @@ curl http://localhost:8081/health
 IM_APP_KEY="$IM_BOOTSTRAP_APP_KEY" bash scripts/smoke.sh
 ```
 
-### 方式三：本地 Mongo 副本集 + `go run`
+### 方式三：使用预构建 GHCR 镜像
+
+发版 tag `v*` 由 CI 自动构建并推送多架构镜像到 GitHub Container Registry：
+
+```bash
+docker pull ghcr.io/aurosk-star/aurosk-im:latest
+# 或指定版本
+docker pull ghcr.io/aurosk-star/aurosk-im:1.0.0
+```
+
+镜像入口与 `/etc/im/im.yaml` 默认配置与 Compose 部署一致，可直接配合 `deploy/docker-compose.im.yml` 使用。
+
+### 方式四：本地 Mongo 副本集 + `go run`
 
 ```bash
 # 1. 启动本地单节点副本集（成员地址为 127.0.0.1:27017）
