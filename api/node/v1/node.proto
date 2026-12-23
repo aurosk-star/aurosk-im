@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package aurosk.node.v1;
+
+option go_package = "github.com/aurosk-star/aurosk-im/internal/nodegrpc/nodev1;nodev1";
+
+// NodeService 是 IM 节点间通信服务（gRPC）。
+service NodeService {
+  // Deliver 向本节点上的用户连接投递原始 WS 帧。
+  rpc Deliver(DeliverRequest) returns (DeliverResponse);
+  // Disconnect 强制断开指定用户或指定应用的本地 WS 连接。
+  rpc Disconnect(DisconnectRequest) returns (DisconnectResponse);
+  // GetNodeInfo 返回本节点监控信息。
+  rpc GetNodeInfo(GetNodeInfoRequest) returns (GetNodeInfoResponse);
+  // ListNodes 返回集群存活节点列表。
+  rpc ListNodes(ListNodesRequest) returns (ListNodesResponse);
+}
+
+message DeliverRequest {
+  string app_id = 1;
+  string uid = 2;
+  bytes data = 3;
+}
+
+message DeliverResponse {
+  bool delivered = 1;
+}
+
+message DisconnectRequest {
+  // action: disconnect_user | disconnect_app
+  string action = 1;
+  string app_id = 2;
+  string uid = 3;
+}
+
+message DisconnectResponse {}
+
+message GetNodeInfoRequest {}
+
+message NodeInfo {
+  string instance_id = 1;
+  string status = 2;
+  string started_at = 3;
+  string last_heartbeat = 4;
+  int32 online_connections = 5;
+  string public_url = 6;
+  string gossip_address = 7;
+  string hostname = 8;
+  bool local = 9;
+  string version = 10;
+  string grpc_address = 11;
+}
+
+message GetNodeInfoResponse {
+  NodeInfo node = 1;
+}
+
+message ListNodesRequest {}
+
+message ListNodesResponse {
+  repeated NodeInfo nodes = 1;
+}

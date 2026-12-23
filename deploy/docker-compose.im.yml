@@ -1,0 +1,121 @@
+# aurosk-IM 独立部署编排：MongoDB 单节点副本集 + IM 服务（默认单节点集群：1 个成员）
+# 用法：docker compose -f deploy/docker-compose.im.yml up -d --build
+# 注意：IM 服务不依赖主程序的数据库、Redis 或内网，自身也不依赖 Redis。
+# 单机部署默认 cluster.enabled=true、seeds 留空，节点自身即单节点集群；后续可加入其他节点。
+
+services:
+  # ---------- IM 独立 MongoDB（必须为副本集，事务依赖） ----------
+  im-mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    ports:
+      # 仅绑定本机回环，便于本地 go run 调试；生产环境可删除此端口映射
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - im_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--host", "127.0.0.1:27017", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+        reservations:
+          memory: 512M
+
+  # ---------- 初始化单节点副本集 rs0（幂等，执行一次后退出） ----------
+  im-mongo-init:
+    image: mongo:7
+    depends_on:
+      im-mongo:
+        condition: service_healthy
+    restart: "no"
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        mongosh --host im-mongo:27017 --quiet --eval '
+          try {
+            rs.status();
+          } catch (e) {
+            rs.initiate({_id: "rs0", members: [{_id: 0, host: "im-mongo:27017"}]});
+          }
+          for (let i = 0; i < 30; i++) {
+            if (db.hello().isWritablePrimary) {
+              quit(0);
+            }
+            sleep(1000);
+          }
+          print("mongo replica set not ready");
+          quit(1);
+        '
+
+  # ---------- IM 服务 ----------
+  im:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      im-mongo-init:
+        condition: service_completed_successfully
+    ports:
+      - "${IM_HOST_PORT:-8081}:8081"
+    environment:
+      IM_PORT: "8081"
+      IM_MONGO_URI: ${IM_MONGO_URI:-mongodb://im-mongo:27017/heart_im?replicaSet=rs0}
+      IM_MONGO_DATABASE: ${IM_MONGO_DATABASE:-heart_im}
+      IM_MONGO_CONNECT_TIMEOUT: ${IM_MONGO_CONNECT_TIMEOUT:-10s}
+      # 生产部署必须通过外部注入强随机密钥（至少 32 字符），不再提供弱默认值
+      IM_TOKEN_SECRET: ${IM_TOKEN_SECRET:?IM_TOKEN_SECRET is required (>=32 chars)}
+      IM_ADMIN_TOKEN_SECRET: ${IM_ADMIN_TOKEN_SECRET:?IM_ADMIN_TOKEN_SECRET is required (>=32 chars, must differ from IM_TOKEN_SECRET)}
+      IM_TOKEN_TTL: ${IM_TOKEN_TTL:-24h}
+      IM_BOOTSTRAP_APP_ID: ${IM_BOOTSTRAP_APP_ID:-heart}
+      IM_BOOTSTRAP_APP_KEY: ${IM_BOOTSTRAP_APP_KEY:?IM_BOOTSTRAP_APP_KEY is required (>=16 chars)}
+      IM_BOOTSTRAP_APP_NAME: ${IM_BOOTSTRAP_APP_NAME:-Heart}
+      IM_PUBLIC_BASE_URL: ${IM_PUBLIC_BASE_URL:-http://localhost:8081}
+      IM_PUBLIC_WS_URL: ${IM_PUBLIC_WS_URL:-ws://localhost:8081/ws}
+      IM_TIMEZONE: ${IM_TIMEZONE:-Asia/Shanghai}
+      IM_ADMIN_USERNAME: ${IM_ADMIN_USERNAME:-admin}
+      IM_ADMIN_PASSWORD: ${IM_ADMIN_PASSWORD:?IM_ADMIN_PASSWORD is required (>=8 chars)}
+      IM_ADMIN_TOKEN_TTL: ${IM_ADMIN_TOKEN_TTL:-12h}
+      IM_ORIGIN_WHITELIST: ${IM_ORIGIN_WHITELIST:-http://localhost:*}
+      IM_GIN_MODE: ${IM_GIN_MODE:-release}
+      # 默认单节点集群（1 个成员）：seeds 留空；后续加入节点时配置 IM_CLUSTER_SEEDS 或后台添加
+      IM_CLUSTER_ENABLED: ${IM_CLUSTER_ENABLED:-true}
+      IM_CLUSTER_NODE_ID: ${IM_CLUSTER_NODE_ID:-im-1}
+      IM_CLUSTER_BIND_ADDR: ${IM_CLUSTER_BIND_ADDR:-0.0.0.0}
+      IM_CLUSTER_BIND_PORT: ${IM_CLUSTER_BIND_PORT:-7946}
+      IM_CLUSTER_ADVERTISE_ADDR: ${IM_CLUSTER_ADVERTISE_ADDR:-im}
+      IM_CLUSTER_ADVERTISE_PORT: ${IM_CLUSTER_ADVERTISE_PORT:-7946}
+      IM_CLUSTER_GRPC_ADDR: ${IM_CLUSTER_GRPC_ADDR:-im:9090}
+      IM_CLUSTER_INTERNAL_URL: ${IM_CLUSTER_INTERNAL_URL:-http://im:8081}
+      IM_CLUSTER_SEEDS: ${IM_CLUSTER_SEEDS:-}
+      IM_CLUSTER_SECRET_KEY: ${IM_CLUSTER_SECRET_KEY:?IM_CLUSTER_SECRET_KEY is required (16/24/32 bytes)}
+      IM_INTERNAL_TOKEN: ${IM_INTERNAL_TOKEN:?IM_INTERNAL_TOKEN is required (>=16 chars)}
+    expose:
+      - "9090"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+        reservations:
+          memory: 256M
+
+volumes:
+  im_mongo_data:

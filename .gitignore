@@ -1,0 +1,23 @@
+# Binaries
+/bin/
+*.exe
+*.test
+*.out
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local config & secrets
+.env
+config/im.yaml
+config/im.local.yaml
+
+# Runtime data
+data/
+
+# OS
+.DS_Store
+Thumbs.db

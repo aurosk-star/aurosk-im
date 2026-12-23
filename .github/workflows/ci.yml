@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    env:
+      IM_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+      IM_TEST_REDIS_ADDR: 127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: true
+      - name: Start MongoDB replica set and Redis
+        run: |
+          docker run -d --name ci-mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          docker run -d --name ci-redis -p 6379:6379 redis:7-alpine
+          for i in $(seq 1 30); do
+            if docker exec ci-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})' >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          for i in $(seq 1 30); do
+            if docker exec ci-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true; then break; fi
+            sleep 2
+          done
+          docker exec ci-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true
+          for i in $(seq 1 30); do
+            if docker exec ci-redis redis-cli ping | grep -q PONG; then break; fi
+            sleep 1
+          done
+          docker exec ci-redis redis-cli ping | grep -q PONG
+      - name: Format check
+        run: test -z "$(gofmt -l cmd internal)"
+      - name: Build
+        run: go build ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Test with race and coverage
+        run: go test ./... -race -count=1 -coverprofile=coverage.out
+      - name: Coverage gate
+        run: ./scripts/check-coverage.sh coverage.out 80
+      - name: Build IM image
+        run: docker build -f deploy/Dockerfile -t aurosk-im:ci .
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: aurosk-im:ci
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+  admin-web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: admin-web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+      - name: Check embedded dist is up to date
+        run: |
+          bash ../scripts/build-adminui.sh
+          git diff --exit-code -- ../internal/adminui/dist

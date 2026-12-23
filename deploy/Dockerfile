@@ -1,0 +1,37 @@
+# syntax=docker/dockerfile:1
+
+# ---------- 构建阶段 ----------
+FROM golang:1.26-alpine AS build
+
+WORKDIR /src
+
+# 先复制依赖清单以充分利用构建缓存
+COPY go.mod go.sum ./
+RUN go mod download
+
+# 复制源码并静态编译 IM 服务与迁移工具
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/im ./cmd/im \
+    && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/im-migrate ./cmd/im-migrate
+
+# ---------- 运行阶段 ----------
+FROM alpine:3.20
+
+# CA 证书用于 HTTPS 出站，tzdata 保证时区正确
+RUN apk add --no-cache ca-certificates tzdata \
+    && addgroup -S im \
+    && adduser -S -G im -h /app im
+
+WORKDIR /app
+
+COPY --from=build /out/im /usr/local/bin/im
+COPY --from=build /out/im-migrate /usr/local/bin/im-migrate
+# 内置一份默认配置，运行时由 docker-compose 的环境变量覆盖
+COPY config/im.example.yaml /etc/im/im.yaml
+
+USER im
+
+EXPOSE 8081
+
+ENTRYPOINT ["/usr/local/bin/im"]
+CMD ["-config", "/etc/im/im.yaml"]

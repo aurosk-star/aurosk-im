@@ -1,0 +1,77 @@
+# aurosk-IM 生产/容器环境配置示例
+# 复制为 config/im.yaml 后按实际环境修改；也可完全通过环境变量覆盖（见 docs/deployment.md）。
+
+server:
+  # HTTP 监听端口（默认 8081），同时也是容器内暴露端口
+  port: 8081
+  # 对外可访问的 API 基础地址，主程序据此拼接 /api/im/v1 与 /api/v1
+  public_base_url: https://im.example.com
+  # 对外可访问的 WebSocket 地址（客户端直连）
+  public_ws_url: wss://im.example.com/ws
+  # 监控统计时区（默认 Asia/Shanghai），影响“今日消息”与 7 日趋势分组
+  timezone: Asia/Shanghai
+  # 可选：/metrics 鉴权令牌。非空时需携带 Authorization: Bearer <token> 或 X-Metrics-Token 请求头；
+  # 留空表示公开暴露，生产环境建议设置令牌或仅允许内网访问。
+  metrics_token: ""
+
+mongo:
+  # IM 独立 MongoDB，必须为副本集（事务依赖）；容器内服务名为 im-mongo
+  uri: mongodb://im-mongo:27017/heart_im?replicaSet=rs0
+  # 数据库名（默认 heart_im）
+  database: heart_im
+  # 连接超时（默认 10s）
+  connect_timeout: 10s
+
+# 去中心化 IM 节点发现（memberlist / SWIM）。
+# 默认启用：单机部署时节点自身即一个单节点集群（1 个成员，seeds 留空）；
+# 多节点部署时各节点配置唯一 node_id 并通过 seeds（或管理后台）互相加入。
+# 节点间通过 gRPC 直连投递；MongoDB 仍使用副本集（一主多从）保证消息顺序、事务与幂等。
+cluster:
+  enabled: true
+  # 节点唯一 ID，必填；建议使用 pod 名或主机名
+  node_id: im-1
+  # memberlist gossip 监听地址与端口（TCP/UDP 同端口）
+  bind_addr: 0.0.0.0
+  bind_port: 7946
+  # 对外宣告地址；单机保持 127.0.0.1，多机部署填本节点内网 IP/主机名
+  advertise_addr: 127.0.0.1
+  advertise_port: 7946
+  # 节点间 gRPC 服务对外宣告地址（host:port），启用 cluster 时必填；本节点监听其端口
+  grpc_addr: 127.0.0.1:9090
+  # 兼容字段：仅用于 /internal/v1/cluster/nodes 返回，可留空
+  internal_url: ""
+  # 可选：首次启动的 bootstrap seed（host:7946）。单节点集群保持 [] 即可；
+  # 集群启用后 Seed 统一保存在共享 MongoDB，可在管理后台「集群节点」页动态添加/删除；
+  # 仅在数据库尚未初始化时会把这里的值迁移进数据库，之后以数据库为准。
+  seeds: []
+  # 启用 cluster 时必填：gossip 加密密钥，长度必须为 16/24/32 字节（生产环境请替换为随机值）
+  secret_key: example-cluster-secret-key-01234
+  # 启用 cluster 时必填，至少 16 字符，用于 gRPC 内部服务与 /internal/v1/cluster/nodes 鉴权（生产环境请替换）
+  internal_token: example-internal-token-0123456789
+
+auth:
+  # 必需：客户端 JWT（HS256）签名密钥，至少 32 字符；示例默认值 change-me 会被启动校验拒绝
+  token_secret: change-me
+  # 必需：管理端 JWT 签名密钥，至少 32 字符且必须与客户端密钥不同
+  admin_token_secret: change-me-admin
+  # 客户端 token 有效期（默认 24h）
+  token_ttl: 24h
+  # 启动时幂等创建的应用（已存在时不覆盖已有密钥）；应用密钥至少 16 字符且不能为示例默认值
+  bootstrap_app_id: heart
+  bootstrap_app_key: change-me
+  bootstrap_app_name: Heart
+
+# 内置监控面板 /admin/ 的管理员账号（可选）。
+# password 留空时禁用用户名密码登录，仅可使用应用凭证（app_id + app_key）登录。
+# 注意：以下 change-me / change-me-admin 均为占位值，直接复制启动会被 Validate 拒绝，必须替换为强密钥。
+admin:
+  username: admin
+  password: change-me-admin
+  token_ttl: 12h
+
+cors:
+  # Origin 白名单，支持端口通配符，如 "http://localhost:*"；
+  # 留空表示不限制（非浏览器客户端无 Origin 时始终允许）。
+  origin_whitelist:
+    - "http://localhost:*"
+    - "https://heart.example.com"

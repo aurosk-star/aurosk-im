@@ -1,0 +1,51 @@
+# aurosk-IM 本地开发配置示例
+# 复制为 config/im.local.yaml 后使用：go run ./cmd/im -config config/im.local.yaml
+# 依赖本机 127.0.0.1:27017 上以副本集 rs0 运行的 MongoDB（可用 deploy/docker-compose.im.yml 的 im-mongo）。
+
+server:
+  port: 8081
+  public_base_url: http://localhost:8081
+  public_ws_url: ws://localhost:8081/ws
+  timezone: Asia/Shanghai
+
+mongo:
+  # 本地 MongoDB 副本集（直接映射到宿主机端口）
+  uri: mongodb://127.0.0.1:27017/heart_im?replicaSet=rs0
+  database: heart_im
+  connect_timeout: 10s
+
+auth:
+  # 仅本地开发占位值（>=32 字符），切勿用于生产
+  token_secret: local-dev-client-token-secret-0123456789abcdef
+  admin_token_secret: local-dev-admin-token-secret-0123456789abcdef
+  token_ttl: 24h
+  bootstrap_app_id: heart
+  bootstrap_app_key: local-dev-app-key
+  bootstrap_app_name: Heart Local
+
+# 内置监控面板 http://localhost:8081/admin/ 的本地管理员账号
+admin:
+  username: admin
+  password: local-dev-admin-pass
+  token_ttl: 12h
+
+cors:
+  # 允许本地任意端口的前端页面跨域访问
+  origin_whitelist:
+    - "http://localhost:*"
+    - "http://127.0.0.1:*"
+
+# 默认启用：本地单机部署即一个单节点集群（1 个成员，seeds 留空）。
+# 需要多节点时复制多份配置，分别修改 server.port、node_id、bind_port、advertise_addr/port、grpc_addr、seeds。
+cluster:
+  enabled: true
+  node_id: im-1
+  bind_addr: 0.0.0.0
+  bind_port: 7946
+  advertise_addr: 127.0.0.1
+  advertise_port: 7946
+  grpc_addr: 127.0.0.1:9090
+  seeds: []
+  # 仅本地开发占位值，切勿用于生产
+  secret_key: local-dev-cluster-secret-key-012
+  internal_token: local-dev-internal-token-0123456789
