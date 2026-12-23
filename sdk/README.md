@@ -7,9 +7,9 @@
 | SDK | 目录 | GitHub 仓库 | 包名 / 模块 | 安装方式 | 当前版本 | 生产包（GitHub Release） |
 |---|---|---|---|---|---|---|
 | Go 服务端 SDK | [`sdk/go`](go/) | https://github.com/aurosk-star/im-sdk-go | `github.com/aurosk-star/im-sdk-go` | `go get github.com/aurosk-star/im-sdk-go@v1.0.0` | `v1.0.0` | `im-sdk-go-1.0.0.tar.gz` |
-| Node.js/TypeScript 服务端 SDK | [`sdk/node`](node/) | https://github.com/aurosk-star/im-sdk-node | `@aurosk-star/im-sdk-node` | `npm install @aurosk-star/im-sdk-node` | `1.0.0` | `im-sdk-node-1.0.0.tgz` |
+| Node.js/TypeScript 服务端 SDK | [`sdk/node`](node/) | https://github.com/aurosk-star/im-sdk-node | `@aurosk-star/im-sdk-node` | GitHub Packages：`npm install @aurosk-star/im-sdk-node` | `1.0.0` | `im-sdk-node-1.0.0.tgz` |
 | PHP 服务端 SDK | [`sdk/php`](php/) | https://github.com/aurosk-star/im-sdk-php | `aurosk-star/im-sdk-php` | `composer require aurosk-star/im-sdk-php` | `1.0.0` | `im-sdk-php-1.0.0.tar.gz` |
-| 客户端 JS/TS SDK | [`sdk/js`](js/) | https://github.com/aurosk-star/im-sdk-js | `@aurosk-star/im-sdk-js` | `npm install @aurosk-star/im-sdk-js` | `1.0.0` | `im-sdk-js-1.0.0.tgz` |
+| 客户端 JS/TS SDK | [`sdk/js`](js/) | https://github.com/aurosk-star/im-sdk-js | `@aurosk-star/im-sdk-js` | GitHub Packages：`npm install @aurosk-star/im-sdk-js` | `1.0.0` | `im-sdk-js-1.0.0.tgz` |
 
 所有 SDK 统一：
 
@@ -70,7 +70,7 @@ bash scripts/sync-sdks.sh
    - 运行测试；
    - 构建生产包并生成 `SHA256SUMS`；
    - 创建/更新 GitHub Release 并上传生产包与校验和；
-   - Node/JS：配置 `NPM_TOKEN` 时自动 `npm publish --access public`，否则跳过；
+   - Node/JS：使用内置 `GITHUB_TOKEN` 自动发布到 GitHub Packages（`https://npm.pkg.github.com`），无需额外 secret；消费方 `.npmrc` 需配置 `@aurosk-star:registry=https://npm.pkg.github.com` 与 `read:packages` token；
    - PHP：Packagist 通过 GitHub tag 自动更新；配置 `PACKAGIST_TOKEN` 时 CI 额外调用更新 API；
    - Go：tag 同时作为 Go 模块版本。
 4. **禁止手工发版**：不再手工 `npm pack`、手工上传 Release 或手工移动 tag。

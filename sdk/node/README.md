@@ -110,4 +110,10 @@ npm test        # 编译并运行 node --test
 - **普通 push / PR 只运行 CI 测试与构建，不会发版。**
 - 发版由 CI 完成：推送 `vX.Y.Z` 标签（或在 Actions 手动触发 `Release` 并填写版本号），CI 校验 tag 与 `package.json` 版本一致后执行测试、打包、生成 `SHA256SUMS`，创建/更新 GitHub Release 并上传资产。
 - 生产包：GitHub Release 资产 `im-sdk-node-X.Y.Z.tgz`；本地可用 `npm pack` 验证。
-- 发布 npm：在仓库 Secrets 配置 `NPM_TOKEN` 后，CI 发版时自动执行 `npm publish --access public`；未配置则跳过。
+- 发布 GitHub Packages：CI 使用内置 `GITHUB_TOKEN`（`packages: write`）自动发布到 `https://npm.pkg.github.com`，无需额外 secret。
+- 安装 GitHub Packages 包：在项目 `.npmrc` 配置：
+  ```ini
+  @aurosk-star:registry=https://npm.pkg.github.com
+  //npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+  ```
+  然后执行 `npm install @aurosk-star/im-sdk-node`（token 需要 `read:packages`）。
