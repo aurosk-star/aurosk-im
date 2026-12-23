@@ -60,6 +60,7 @@ services:
 
   # ---------- IM 服务 ----------
   im:
+    image: ${IM_IMAGE:-ghcr.io/aurosk-star/aurosk-im:latest}
     build:
       context: ..
       dockerfile: deploy/Dockerfile

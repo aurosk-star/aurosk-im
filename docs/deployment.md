@@ -20,7 +20,7 @@ aurosk-IM 是一个独立服务，运行所需组件：
 
 ### 2.0 交互式部署脚本（推荐）
 
-仓库根目录提供 `deploy.sh`，可逐项引导全部配置（端口、对外地址、时区、Metrics Token、CORS、MongoDB、JWT 密钥、默认应用、管理员账号与集群参数），生成权限为 600 的 `.env`，并可立即执行 `docker compose up -d --build`：
+仓库根目录提供 `deploy.sh`，可逐项引导全部配置（端口、对外地址、时区、Metrics Token、CORS、MongoDB、JWT 密钥、默认应用、管理员账号、集群参数与镜像来源），生成权限为 600 的 `.env`，并可立即启动服务：
 
 ```bash
 bash deploy.sh
@@ -28,13 +28,18 @@ bash deploy.sh
 bash <(curl -sSL https://raw.githubusercontent.com/aurosk-star/aurosk-im/main/deploy.sh)
 ```
 
-脚本支持三种模式：Docker Compose 单机（默认单节点集群）、Docker Compose 3 节点集群、仅生成 `config/im.generated.yaml`（本地二进制/自定义部署）。重复运行会读取现有 `.env` 作为默认值并备份旧文件。
+脚本支持三种部署模式：Docker Compose 单机（默认单节点集群）、Docker Compose 3 节点集群、仅生成 `config/im.generated.yaml`（本地二进制/自定义部署）；Compose 模式还可选择镜像来源：
+
+- **GHCR 预构建镜像（默认）**：`docker compose pull` 后 `docker compose up -d`，默认镜像 `ghcr.io/aurosk-star/aurosk-im:latest`，支持 `amd64/arm64`，可通过 `IM_IMAGE` 指定版本（如 `ghcr.io/aurosk-star/aurosk-im:1.0.0`）。
+- **本地源码构建**：`docker compose up -d --build`，由 `deploy/Dockerfile` 构建本地镜像。
+
+重复运行会读取现有 `.env` 作为默认值并备份旧文件；`AUROSK_IMAGE_MODE=1|2` 可预设镜像来源，`IM_IMAGE` 可指定镜像地址。
 
 仓库提供 `deploy/docker-compose.im.yml`，包含：
 
 - `im-mongo`：`mongo:7`，单节点副本集 `rs0`，`--bind_ip_all`，`ulimit nofile 65536`，数据卷 `im_mongo_data`
 - `im-mongo-init`：一次性初始化容器，等待 `im-mongo` 健康后执行 `rs.initiate({_id:"rs0",members:[{_id:0,host:"im-mongo:27017"}]})`，并等待主节点就绪
-- `im`：由 `deploy/Dockerfile` 构建，暴露 `8081:8081`，通过环境变量注入配置；各服务已配置 `deploy.resources.limits`（Mongo 2C/2G、IM 1C/1G），生产可按压测结果调整
+- `im`：默认使用 `${IM_IMAGE:-ghcr.io/aurosk-star/aurosk-im:latest}` 预构建镜像，同时保留 `build` 配置用于本地源码构建；暴露 `8081:8081`，通过环境变量注入配置；各服务已配置 `deploy.resources.limits`（Mongo 2C/2G、IM 1C/1G），生产可按压测结果调整
 
 ### 2.1 启动
 
@@ -49,8 +54,16 @@ export IM_PUBLIC_BASE_URL="https://im.example.com"
 export IM_PUBLIC_WS_URL="wss://im.example.com/ws"
 export IM_ORIGIN_WHITELIST="https://heart.example.com,http://localhost:*"
 
+# 方式 A：使用 GHCR 预构建镜像（推荐）
+export IM_IMAGE="ghcr.io/aurosk-star/aurosk-im:1.0.0"   # 或 :latest
+docker compose -f deploy/docker-compose.im.yml pull
+docker compose -f deploy/docker-compose.im.yml up -d
+
+# 方式 B：本地源码构建
 docker compose -f deploy/docker-compose.im.yml up -d --build
 ```
+
+发版 tag `v*` 会由 GitHub Actions 自动构建并推送多架构镜像到 `ghcr.io/aurosk-star/aurosk-im`（标签：版本号、`latest`、`sha-<commit>`），并生成 GitHub Release 二进制包与 `SHA256SUMS`。
 
 ### 2.2 验证
 
@@ -86,11 +99,12 @@ docker compose -f deploy/docker-compose.im.yml down -v
 
 ## 3. Dockerfile 说明
 
-`deploy/Dockerfile` 采用多阶段构建：
+`deploy/Dockerfile` 采用多阶段构建，支持通过 Buildx 交叉编译多架构镜像：
 
-- 构建阶段：`golang:1.26-alpine`，先复制 `go.mod`/`go.sum` 下载依赖，再复制源码，`CGO_ENABLED=0` 静态编译 `/out/im` 与 `/out/im-migrate`。
-- 运行阶段：`alpine:3.20`，安装 `ca-certificates` 与 `tzdata`，创建非 root 用户 `im`，复制二进制到 `/usr/local/bin/`，并将 `config/im.example.yaml` 复制为 `/etc/im/im.yaml`。
+- 构建阶段：`FROM --platform=$BUILDPLATFORM golang:1.26-alpine`，使用 `TARGETOS`/`TARGETARCH` 在构建机原生平台交叉编译，`CGO_ENABLED=0` 静态编译 `/out/im` 与 `/out/im-migrate`（支持 `linux/amd64`、`linux/arm64`，避免 QEMU 编译过慢）。
+- 运行阶段：`alpine:3.22`，执行 `apk upgrade --no-cache` 获取安全补丁并安装 `ca-certificates` 与 `tzdata`，创建非 root 用户 `im`，复制二进制到 `/usr/local/bin/`，并将 `config/im.example.yaml` 复制为 `/etc/im/im.yaml`。
 - 暴露 `8081`，入口为 `ENTRYPOINT ["/usr/local/bin/im"]`，默认 `CMD ["-config","/etc/im/im.yaml"]`。
+- CI 发版（`v*` tag）自动构建并推送 `ghcr.io/aurosk-star/aurosk-im:<version>`、`:latest` 与 `:sha-<commit>`。
 
 内置面板已构建为静态资源并嵌入 IM 二进制，不需要额外容器或 Node.js 进程。
 

@@ -105,7 +105,7 @@ bash /tmp/deploy.sh
 bash <(curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/<commit-sha>/deploy.sh)
 ```
 
-脚本会逐项引导端口、对外地址、时区、Metrics Token、CORS、MongoDB、JWT 密钥、默认应用、管理员账号以及集群参数，生成权限为 600 的 `.env`（或本地 `config/im.generated.yaml`），并可立即构建启动。管理员密码不会在终端摘要中回显，请从生成的 `.env` / YAML 文件查看。
+脚本会逐项引导端口、对外地址、时区、Metrics Token、CORS、MongoDB、JWT 密钥、默认应用、管理员账号、集群参数以及镜像来源（GHCR 预构建镜像或本地源码构建），生成权限为 600 的 `.env`（或本地 `config/im.generated.yaml`），并可立即启动服务。管理员密码不会在终端摘要中回显，请从生成的 `.env` / YAML 文件查看。
 
 ### 方式二：Docker Compose 手动部署
 

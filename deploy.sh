@@ -9,6 +9,8 @@
 #   AUROSK_IM_REPO_URL   远程执行时自动克隆的仓库地址
 #   AUROSK_IM_BRANCH     分支名（默认 main）
 #   AUROSK_IM_SKIP_GIT_PULL=1  跳过已有仓库自动拉取
+#   AUROSK_IMAGE_MODE    镜像来源：1=GHCR 预构建（默认），2=本地源码构建
+#   IM_IMAGE             指定镜像地址（默认 ghcr.io/aurosk-star/aurosk-im:latest）
 # ============================================================
 set -euo pipefail
 
@@ -217,6 +219,13 @@ print_summary() {
   echo ""
   echo "  配置文件: $1"
   echo "  部署模式: $DEPLOY_MODE"
+  if [[ "$DEPLOY_MODE" != "config-only" ]]; then
+    if [[ "$IMAGE_MODE" == "pull" ]]; then
+      echo "  镜像来源: GHCR 预构建（$IM_IMAGE）"
+    else
+      echo "  镜像来源: 本地源码构建（$IM_IMAGE）"
+    fi
+  fi
   echo "  管理后台: ${PUBLIC_BASE_URL}/admin/"
   echo "  登录账号: ${ADMIN_USERNAME}"
   echo "  登录密码: 已写入配置文件（终端不回显，请查看 $1）"
@@ -244,6 +253,30 @@ case "$DEPLOY_MODE_CHOICE" in
 esac
 if [[ "$DEPLOY_MODE" != "config-only" ]]; then
   preflight_docker
+fi
+
+IMAGE_MODE="build"
+IMAGE_MODE_CHOICE="1"
+IM_IMAGE="$(env_default IM_IMAGE "ghcr.io/aurosk-star/aurosk-im:latest")"
+if [[ "$DEPLOY_MODE" != "config-only" ]]; then
+  echo ""
+  printf "${BOLD}${CYAN}━━━ 1/9 镜像来源 ━━━${NC}\n"
+  echo "  1) 使用 GHCR 预构建镜像（推荐，CI 自动发布，支持 amd64/arm64）"
+  echo "  2) 本地源码构建（docker compose up --build）"
+  echo ""
+  ask_choice "请选择镜像来源" "$(env_default AUROSK_IMAGE_MODE "1")" IMAGE_MODE_CHOICE
+  case "$IMAGE_MODE_CHOICE" in
+    1)
+      IMAGE_MODE="pull"
+      ask "GHCR 镜像地址" "$IM_IMAGE" IM_IMAGE
+      [[ -n "$IM_IMAGE" ]] || error "镜像地址不能为空"
+      ;;
+    2)
+      IMAGE_MODE="build"
+      IM_IMAGE="ghcr.io/aurosk-star/aurosk-im:local"
+      ;;
+    *) error "无效选择: $IMAGE_MODE_CHOICE" ;;
+  esac
 fi
 
 echo ""
@@ -499,6 +532,8 @@ else
   write_env_var IM_PUBLIC_BASE_URL "$PUBLIC_BASE_URL"
   write_env_var IM_PUBLIC_WS_URL "$PUBLIC_WS_URL"
 fi
+write_env_var AUROSK_IMAGE_MODE "$IMAGE_MODE_CHOICE"
+write_env_var IM_IMAGE "$IM_IMAGE"
 write_env_var IM_MONGO_URI "$MONGO_URI"
 write_env_var IM_MONGO_DATABASE "$MONGO_DATABASE"
 write_env_var IM_MONGO_CONNECT_TIMEOUT "$MONGO_CONNECT_TIMEOUT"
@@ -536,8 +571,15 @@ printf "${BOLD}${CYAN}━━━ 9/9 启动服务 ━━━${NC}\n"
 ask_yes_no "是否立即构建并启动 Docker Compose 服务" "y" START_NOW
 print_summary "$ENV_FILE"
 if [[ "$START_NOW" == "1" ]]; then
-  info "执行: ${COMPOSE_CMD[*]} -f $COMPOSE_FILE up -d --build"
-  "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" up -d --build
+  if [[ "$IMAGE_MODE" == "pull" ]]; then
+    info "执行: ${COMPOSE_CMD[*]} -f $COMPOSE_FILE pull"
+    "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" pull
+    info "执行: ${COMPOSE_CMD[*]} -f $COMPOSE_FILE up -d"
+    "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" up -d
+  else
+    info "执行: ${COMPOSE_CMD[*]} -f $COMPOSE_FILE up -d --build"
+    "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" up -d --build
+  fi
   echo ""
   info "等待健康检查..."
   for i in $(seq 1 60); do
@@ -553,6 +595,11 @@ if [[ "$START_NOW" == "1" ]]; then
   echo "  ${COMPOSE_CMD[*]} -f $COMPOSE_FILE logs -f"
 else
   echo "  稍后手动启动:"
-  echo "    ${COMPOSE_CMD[*]} -f $COMPOSE_FILE up -d --build"
+  if [[ "$IMAGE_MODE" == "pull" ]]; then
+    echo "    ${COMPOSE_CMD[*]} -f $COMPOSE_FILE pull"
+    echo "    ${COMPOSE_CMD[*]} -f $COMPOSE_FILE up -d"
+  else
+    echo "    ${COMPOSE_CMD[*]} -f $COMPOSE_FILE up -d --build"
+  fi
   echo ""
 fi
