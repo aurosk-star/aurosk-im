@@ -49,14 +49,14 @@ type PresenceStore interface {
 
 // HubOptions 配置 Hub。
 type HubOptions struct {
-	Presence      PresenceStore
-	Cluster       Cluster
-	InstanceID    string
-	Workers       int
-	QueueSize     int
-	PublicURL     string
-	PublicWSURL   string
-	Version       string
+	Presence    PresenceStore
+	Cluster     Cluster
+	InstanceID  string
+	Workers     int
+	QueueSize   int
+	PublicURL   string
+	PublicWSURL string
+	Version     string
 	// GRPCAddr 是本节点 gRPC 服务的对外宣告地址（host:port）。
 	GRPCAddr      string
 	InternalToken string

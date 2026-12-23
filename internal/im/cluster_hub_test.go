@@ -444,10 +444,22 @@ func TestNodeGRPCServiceEmptyTokenAndNilHub(t *testing.T) {
 	defer conn2.Close()
 	client2 := nodev1.NewNodeServiceClient(conn2)
 	for _, call := range []func() error{
-		func() error { _, err := client2.Deliver(internalTokenCtx(testInternalToken), &nodev1.DeliverRequest{AppId: "a", Uid: "u"}); return err },
-		func() error { _, err := client2.Disconnect(internalTokenCtx(testInternalToken), &nodev1.DisconnectRequest{Action: "disconnect_app", AppId: "a"}); return err },
-		func() error { _, err := client2.GetNodeInfo(internalTokenCtx(testInternalToken), &nodev1.GetNodeInfoRequest{}); return err },
-		func() error { _, err := client2.ListNodes(internalTokenCtx(testInternalToken), &nodev1.ListNodesRequest{}); return err },
+		func() error {
+			_, err := client2.Deliver(internalTokenCtx(testInternalToken), &nodev1.DeliverRequest{AppId: "a", Uid: "u"})
+			return err
+		},
+		func() error {
+			_, err := client2.Disconnect(internalTokenCtx(testInternalToken), &nodev1.DisconnectRequest{Action: "disconnect_app", AppId: "a"})
+			return err
+		},
+		func() error {
+			_, err := client2.GetNodeInfo(internalTokenCtx(testInternalToken), &nodev1.GetNodeInfoRequest{})
+			return err
+		},
+		func() error {
+			_, err := client2.ListNodes(internalTokenCtx(testInternalToken), &nodev1.ListNodesRequest{})
+			return err
+		},
 	} {
 		if err := call(); status.Code(err) != codes.Unavailable {
 			t.Fatalf("nil hub err = %v, want Unavailable", err)

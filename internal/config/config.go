@@ -25,12 +25,12 @@ type Config struct {
 // 启用后使用 memberlist（SWIM）发现彼此，节点间通过 gRPC 内部服务投递，
 // MongoDB 仍以副本集一主多从方式保存数据。
 type ClusterConfig struct {
-	Enabled       bool     `yaml:"enabled"`
-	NodeID        string   `yaml:"node_id"`
-	BindAddr      string   `yaml:"bind_addr"`
-	BindPort      int      `yaml:"bind_port"`
-	AdvertiseAddr string   `yaml:"advertise_addr"`
-	AdvertisePort int      `yaml:"advertise_port"`
+	Enabled       bool   `yaml:"enabled"`
+	NodeID        string `yaml:"node_id"`
+	BindAddr      string `yaml:"bind_addr"`
+	BindPort      int    `yaml:"bind_port"`
+	AdvertiseAddr string `yaml:"advertise_addr"`
+	AdvertisePort int    `yaml:"advertise_port"`
 	// GRPCAddr 是节点间 gRPC 服务对外宣告的地址（host:port），也是本节点监听端口来源。
 	GRPCAddr string `yaml:"grpc_addr"`
 	// InternalURL 仅用于 /internal/v1/cluster/nodes 返回的兼容字段，可留空。
