@@ -36,8 +36,16 @@ cluster:
   # 对外宣告地址；单机保持 127.0.0.1，多机部署填本节点内网 IP/主机名
   advertise_addr: 127.0.0.1
   advertise_port: 7946
-  # 节点间 gRPC 服务对外宣告地址（host:port），启用 cluster 时必填；本节点监听其端口
+  # 节点间 gRPC 服务对外宣告地址（host:port），启用 cluster 时必填；默认同时作为监听地址
   grpc_addr: 127.0.0.1:9090
+  # 可选：显式指定 gRPC 监听地址（host:port），用于监听地址与对外宣告地址分离；
+  # 留空时监听 grpc_addr（含主机部分，例如 127.0.0.1:9090 仅监听回环）
+  grpc_listen_addr: ""
+  # 可选 TLS/mTLS：同时配置 cert/key 启用 TLS，再配置 ca 启用双向认证；生产内网建议启用
+  grpc_tls_cert_file: ""
+  grpc_tls_key_file: ""
+  grpc_tls_ca_file: ""
+  grpc_tls_server_name: ""
   # 兼容字段：仅用于 /internal/v1/cluster/nodes 返回，可留空
   internal_url: ""
   # 可选：首次启动的 bootstrap seed（host:7946）。单节点集群保持 [] 即可；

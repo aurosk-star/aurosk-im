@@ -21,8 +21,8 @@ awk -v threshold="$threshold" '
   for (i = 1; i < n; i++) pkg = pkg (i > 1 ? "/" : "") parts[i]
   # 仅门禁 internal/* 包（cmd 入口不计入覆盖率要求）
   if (index(pkg, "/internal/") == 0) next
-  # 跳过 protobuf/gRPC 生成代码（*.pb.go），由 proto 定义生成，不手写测试
-  if (pkg ~ /\/internal\/nodegrpc\/nodev1$/) next
+  # 跳过 protoc 生成代码（.pb.go / nodev1），不对生成代码设置覆盖率要求
+  if (file ~ /\.pb\.go$/ || pkg ~ /\/internal\/nodegrpc\/nodev1$/) next
   stmts = $2 + 0
   cnt = $3 + 0
   total[pkg] += stmts

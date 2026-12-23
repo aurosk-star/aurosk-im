@@ -46,7 +46,7 @@ flowchart LR
 - **所有 WebSocket（聊天 + 通知）由 IM 单一连接承载**：聊天消息、已读回执、输入中、撤回与业务通知（`notif` 帧）复用同一条连接。
 - **IM 不回调主程序**，不共享主程序的数据库、Redis 或内网。主程序负责把用户资料、拉黑、禁言、限流配置通过服务端 API 单向同步到 IM。
 - **IM 自带 MongoDB**（数据库默认 `heart_im`），**必须运行在副本集模式**（多文档事务依赖）；多节点部署时副本集一主多从，所有 IM 节点通过副本集连接串由驱动自动路由写入主库。
-- **去中心化 IM 节点**：启用 `cluster` 后，节点间通过 memberlist（SWIM）互相发现，任意节点都能返回完整存活节点列表；跨节点 WS 投递使用节点间 gRPC `NodeService.Deliver`，在线状态存 MongoDB `presence` 集合（TTL 60 秒）；消息限流与登录失败锁定使用 MongoDB 原子计数与 TTL，不依赖 Redis。
+- **去中心化 IM 节点**：启用 `cluster` 后，节点间通过 memberlist（SWIM）互相发现，任意节点都能返回完整存活节点列表；跨节点 WS 投递使用节点间 gRPC `NodeService.Deliver`（支持可选 TLS/mTLS 与标准健康检查），在线状态存 MongoDB `presence` 集合（TTL 60 秒）；消息限流与登录失败锁定使用 MongoDB 原子计数与 TTL，不依赖 Redis。
 - 部署上无需与主程序共享网络或入站端口，只需主程序能通过 HTTPS 访问 IM 的服务端 API，客户端能访问 IM 的 HTTP/WS 地址。
 
 ## 2. 多租户模型
@@ -291,7 +291,7 @@ flowchart LR
 - 在线状态：启用 `cluster` 时写入 MongoDB `presence` 集合（唯一索引 `(app_id, uid, node_id)`，`updated_at` TTL 60 秒）；节点每 20 秒批量刷新本节点在线用户。`IsOnline` 先查本地连接，再查 `presence`；`OnlineStatus` 批量查询 `presence`。
 - 跨节点投递：`SendToUser` 先尝试本地连接；本地未命中时从 `presence` 查询目标节点，通过 gRPC `NodeService.Deliver` 并发投递，共享 2 秒超时窗口。
 - 集群节点：启用 `cluster` 后由 memberlist 成员列表提供节点信息，并向远端节点 gRPC `NodeService.GetNodeInfo` 拉取心跳、连接数等监控数据；未启用 cluster 时仅返回本机节点。
-- 强制下线/应用禁用：启用 cluster 时遍历节点调用 gRPC `NodeService.Disconnect`；单实例直接关闭本地连接。
+- 强制下线/应用禁用：启用 cluster 时并发调用各节点 gRPC `NodeService.Disconnect`；单实例直接关闭本地连接。
 
 ## 6. 限流
 

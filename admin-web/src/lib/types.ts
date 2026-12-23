@@ -92,6 +92,7 @@ export interface AdminNodeInfo {
   last_heartbeat: string
   online_connections: number
   public_url: string
+  grpc_address?: string
   gossip_address?: string
   hostname: string
   local: boolean

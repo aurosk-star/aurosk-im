@@ -1,6 +1,8 @@
 package config
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"net"
 	"os"
@@ -31,8 +33,16 @@ type ClusterConfig struct {
 	BindPort      int    `yaml:"bind_port"`
 	AdvertiseAddr string `yaml:"advertise_addr"`
 	AdvertisePort int    `yaml:"advertise_port"`
-	// GRPCAddr 是节点间 gRPC 服务对外宣告的地址（host:port），也是本节点监听端口来源。
+	// GRPCAddr 是节点间 gRPC 服务对外宣告的地址（host:port）。
+	// 未配置 GRPCListenAddr 时，服务端直接监听该地址（含主机部分）。
 	GRPCAddr string `yaml:"grpc_addr"`
+	// GRPCListenAddr 可选：显式指定 gRPC 监听地址（host:port），用于监听地址与对外宣告地址分离。
+	GRPCListenAddr string `yaml:"grpc_listen_addr"`
+	// 可选 TLS/mTLS：同时配置 cert/key 启用 TLS，再配置 ca 启用双向认证。
+	GRPCTLSCertFile   string `yaml:"grpc_tls_cert_file"`
+	GRPCTLSKeyFile    string `yaml:"grpc_tls_key_file"`
+	GRPCTLSCAFile     string `yaml:"grpc_tls_ca_file"`
+	GRPCTLSServerName string `yaml:"grpc_tls_server_name"`
 	// InternalURL 仅用于 /internal/v1/cluster/nodes 返回的兼容字段，可留空。
 	InternalURL   string   `yaml:"internal_url"`
 	Seeds         []string `yaml:"seeds"`
@@ -209,6 +219,21 @@ func applyEnv(cfg *Config) {
 	if v := os.Getenv("IM_CLUSTER_GRPC_ADDR"); v != "" {
 		cfg.Cluster.GRPCAddr = v
 	}
+	if v := os.Getenv("IM_CLUSTER_GRPC_LISTEN_ADDR"); v != "" {
+		cfg.Cluster.GRPCListenAddr = v
+	}
+	if v := os.Getenv("IM_CLUSTER_GRPC_TLS_CERT_FILE"); v != "" {
+		cfg.Cluster.GRPCTLSCertFile = v
+	}
+	if v := os.Getenv("IM_CLUSTER_GRPC_TLS_KEY_FILE"); v != "" {
+		cfg.Cluster.GRPCTLSKeyFile = v
+	}
+	if v := os.Getenv("IM_CLUSTER_GRPC_TLS_CA_FILE"); v != "" {
+		cfg.Cluster.GRPCTLSCAFile = v
+	}
+	if v := os.Getenv("IM_CLUSTER_GRPC_TLS_SERVER_NAME"); v != "" {
+		cfg.Cluster.GRPCTLSServerName = v
+	}
 	if v, ok := os.LookupEnv("IM_CLUSTER_SEEDS"); ok {
 		cfg.Cluster.Seeds = splitList(v)
 	}
@@ -328,6 +353,19 @@ func (c *Config) validateCluster() error {
 	if err != nil || grpcPort <= 0 || grpcPort > 65535 {
 		return fmt.Errorf("cluster.grpc_addr port must be between 1 and 65535")
 	}
+	if listenAddr := strings.TrimSpace(c.Cluster.GRPCListenAddr); listenAddr != "" {
+		listenHost, listenPortStr, err := net.SplitHostPort(listenAddr)
+		if err != nil || strings.TrimSpace(listenHost) == "" {
+			return fmt.Errorf("cluster.grpc_listen_addr must be host:port")
+		}
+		listenPort, err := strconv.Atoi(listenPortStr)
+		if err != nil || listenPort <= 0 || listenPort > 65535 {
+			return fmt.Errorf("cluster.grpc_listen_addr port must be between 1 and 65535")
+		}
+	}
+	if err := validateClusterGRPCTLS(c.Cluster); err != nil {
+		return err
+	}
 	if strings.TrimSpace(c.Cluster.InternalToken) == "" {
 		return fmt.Errorf("cluster.internal_token is required when cluster enabled")
 	}
@@ -348,6 +386,34 @@ func (c *Config) validateCluster() error {
 	case 16, 24, 32:
 	default:
 		return fmt.Errorf("cluster.secret_key must be 16, 24 or 32 bytes")
+	}
+	return nil
+}
+
+func validateClusterGRPCTLS(c ClusterConfig) error {
+	certFile := strings.TrimSpace(c.GRPCTLSCertFile)
+	keyFile := strings.TrimSpace(c.GRPCTLSKeyFile)
+	caFile := strings.TrimSpace(c.GRPCTLSCAFile)
+	if (certFile == "") != (keyFile == "") {
+		return fmt.Errorf("cluster.grpc_tls_cert_file and cluster.grpc_tls_key_file must be set together")
+	}
+	if caFile != "" && certFile == "" {
+		return fmt.Errorf("cluster.grpc_tls_ca_file requires cluster.grpc_tls_cert_file and cluster.grpc_tls_key_file")
+	}
+	if certFile != "" {
+		if _, err := tls.LoadX509KeyPair(certFile, keyFile); err != nil {
+			return fmt.Errorf("invalid cluster.grpc_tls_cert_file/key_file: %w", err)
+		}
+	}
+	if caFile != "" {
+		pem, err := os.ReadFile(caFile)
+		if err != nil {
+			return fmt.Errorf("read cluster.grpc_tls_ca_file: %w", err)
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(pem) {
+			return fmt.Errorf("cluster.grpc_tls_ca_file contains no valid certificate")
+		}
 	}
 	return nil
 }

@@ -45,6 +45,13 @@ cluster:
   advertise_addr: 127.0.0.1
   advertise_port: 7946
   grpc_addr: 127.0.0.1:9090
+  # 可选：监听地址与对外宣告地址分离；留空时直接监听 grpc_addr（127.0.0.1 仅本机）
+  # grpc_listen_addr: 127.0.0.1:9090
+  # 可选 TLS/mTLS：同时配置 cert/key 启用 TLS，再配置 ca 启用双向认证
+  # grpc_tls_cert_file: ""
+  # grpc_tls_key_file: ""
+  # grpc_tls_ca_file: ""
+  # grpc_tls_server_name: ""
   seeds: []
   # 仅本地开发占位值，切勿用于生产
   secret_key: local-dev-cluster-secret-key-012

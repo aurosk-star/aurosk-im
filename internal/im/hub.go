@@ -58,8 +58,12 @@ type HubOptions struct {
 	PublicWSURL string
 	Version     string
 	// GRPCAddr 是本节点 gRPC 服务的对外宣告地址（host:port）。
-	GRPCAddr      string
-	InternalToken string
+	GRPCAddr          string
+	InternalToken     string
+	GRPCTLSCertFile   string
+	GRPCTLSKeyFile    string
+	GRPCTLSCAFile     string
+	GRPCTLSServerName string
 }
 
 type incomingJob struct {
@@ -137,10 +141,15 @@ func NewHub(opts HubOptions) *Hub {
 		hostname:      hostname,
 		grpcAddr:      strings.TrimSpace(opts.GRPCAddr),
 		internalToken: strings.TrimSpace(opts.InternalToken),
-		rpc:           newNodeRPCClient(),
-		jobs:          make(chan incomingJob, queue),
-		ctx:           ctx,
-		cancel:        cancel,
+		rpc: newNodeRPCClient(GRPCClientOptions{
+			TLSCertFile:   opts.GRPCTLSCertFile,
+			TLSKeyFile:    opts.GRPCTLSKeyFile,
+			TLSCAFile:     opts.GRPCTLSCAFile,
+			TLSServerName: opts.GRPCTLSServerName,
+		}),
+		jobs:   make(chan incomingJob, queue),
+		ctx:    ctx,
+		cancel: cancel,
 	}
 }
 
@@ -204,6 +213,10 @@ func (h *Hub) Start(ctx context.Context) {
 		if h.cluster != nil && h.presence != nil {
 			h.wg.Add(1)
 			go h.refreshPresenceLoop()
+		}
+		if h.cluster != nil {
+			h.wg.Add(1)
+			go h.pruneRPCConnsLoop()
 		}
 	})
 }

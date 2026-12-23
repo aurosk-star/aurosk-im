@@ -30,6 +30,16 @@ func TestValidateCluster(t *testing.T) {
 		{"missing grpc_addr", func(c *Config) { c.Cluster.GRPCAddr = "" }, "cluster.grpc_addr"},
 		{"bad grpc_addr", func(c *Config) { c.Cluster.GRPCAddr = "im-1" }, "cluster.grpc_addr"},
 		{"bad grpc_addr port", func(c *Config) { c.Cluster.GRPCAddr = "im-1:70000" }, "cluster.grpc_addr"},
+		{"valid grpc_listen_addr", func(c *Config) { c.Cluster.GRPCListenAddr = "0.0.0.0:19090" }, ""},
+		{"bad grpc_listen_addr", func(c *Config) { c.Cluster.GRPCListenAddr = "0.0.0.0" }, "cluster.grpc_listen_addr"},
+		{"bad grpc_listen_addr host", func(c *Config) { c.Cluster.GRPCListenAddr = ":19090" }, "cluster.grpc_listen_addr"},
+		{"bad grpc_listen_addr port", func(c *Config) { c.Cluster.GRPCListenAddr = "0.0.0.0:70000" }, "cluster.grpc_listen_addr"},
+		{"tls cert without key", func(c *Config) { c.Cluster.GRPCTLSCertFile = "server.pem" }, "must be set together"},
+		{"tls ca without cert", func(c *Config) { c.Cluster.GRPCTLSCAFile = "ca.pem" }, "requires cluster.grpc_tls_cert_file"},
+		{"tls missing files", func(c *Config) {
+			c.Cluster.GRPCTLSCertFile = "/nonexistent/server.pem"
+			c.Cluster.GRPCTLSKeyFile = "/nonexistent/server-key.pem"
+		}, "invalid cluster.grpc_tls_cert_file"},
 		{"missing internal_token", func(c *Config) { c.Cluster.InternalToken = "" }, "cluster.internal_token"},
 		{"short internal_token", func(c *Config) { c.Cluster.InternalToken = "short" }, "cluster.internal_token"},
 		{"bad bind port", func(c *Config) { c.Cluster.BindPort = 0 }, "cluster.bind_port"},
@@ -71,6 +81,7 @@ func TestClusterEnvOverrides(t *testing.T) {
 	t.Setenv("IM_CLUSTER_ADVERTISE_ADDR", "10.0.0.11")
 	t.Setenv("IM_CLUSTER_ADVERTISE_PORT", "17947")
 	t.Setenv("IM_CLUSTER_GRPC_ADDR", "10.0.0.11:9090")
+	t.Setenv("IM_CLUSTER_GRPC_LISTEN_ADDR", "0.0.0.0:19090")
 	t.Setenv("IM_CLUSTER_INTERNAL_URL", "http://10.0.0.11:8081")
 	t.Setenv("IM_CLUSTER_SEEDS", "10.0.0.12:7946, 10.0.0.13:7946")
 	t.Setenv("IM_CLUSTER_SECRET_KEY", "0123456789abcdef")
@@ -87,13 +98,28 @@ func TestClusterEnvOverrides(t *testing.T) {
 	if c.AdvertiseAddr != "10.0.0.11" || c.AdvertisePort != 17947 || c.InternalURL != "http://10.0.0.11:8081" {
 		t.Fatalf("unexpected advertise config: %+v", c)
 	}
-	if c.GRPCAddr != "10.0.0.11:9090" {
-		t.Fatalf("unexpected grpc_addr: %q", c.GRPCAddr)
+	if c.GRPCAddr != "10.0.0.11:9090" || c.GRPCListenAddr != "0.0.0.0:19090" {
+		t.Fatalf("unexpected grpc addr: %q listen=%q", c.GRPCAddr, c.GRPCListenAddr)
 	}
 	if len(c.Seeds) != 2 || c.Seeds[0] != "10.0.0.12:7946" || c.Seeds[1] != "10.0.0.13:7946" {
 		t.Fatalf("unexpected seeds: %#v", c.Seeds)
 	}
 	if c.SecretKey != "0123456789abcdef" || c.InternalToken != "internal-token-0123456789" {
 		t.Fatalf("unexpected secrets: %+v", c)
+	}
+}
+
+func TestClusterGRPCTLSEnvOverrides(t *testing.T) {
+	cfg := Default()
+	t.Setenv("IM_CLUSTER_GRPC_TLS_CERT_FILE", "/etc/im/server.pem")
+	t.Setenv("IM_CLUSTER_GRPC_TLS_KEY_FILE", "/etc/im/server-key.pem")
+	t.Setenv("IM_CLUSTER_GRPC_TLS_CA_FILE", "/etc/im/ca.pem")
+	t.Setenv("IM_CLUSTER_GRPC_TLS_SERVER_NAME", "im.internal")
+	applyEnv(cfg)
+	if cfg.Cluster.GRPCTLSCertFile != "/etc/im/server.pem" ||
+		cfg.Cluster.GRPCTLSKeyFile != "/etc/im/server-key.pem" ||
+		cfg.Cluster.GRPCTLSCAFile != "/etc/im/ca.pem" ||
+		cfg.Cluster.GRPCTLSServerName != "im.internal" {
+		t.Fatalf("unexpected grpc tls env: %+v", cfg.Cluster)
 	}
 }

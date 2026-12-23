@@ -84,6 +84,15 @@ const columns: ColumnDef<DataTableFeatures, AdminNodeInfo>[] = [
     ),
   },
   {
+    accessorKey: "grpc_address",
+    header: "gRPC 地址",
+    cell: ({ row }) => (
+      <span className="block max-w-48 truncate font-mono text-xs">
+        {row.original.grpc_address || "-"}
+      </span>
+    ),
+  },
+  {
     accessorKey: "hostname",
     header: "主机名",
     cell: ({ row }) => row.original.hostname || "-",
@@ -189,7 +198,7 @@ export function NodesPage() {
     <div className="flex h-full min-h-0 flex-1 flex-col gap-4">
       <PageHeader
         title="集群节点"
-        description="查看 IM 集群中的节点实例与心跳状态"
+        description="查看 IM 集群中的节点实例、gRPC 地址与心跳状态"
       />
 
       <div className="flex shrink-0 flex-wrap items-center gap-2">

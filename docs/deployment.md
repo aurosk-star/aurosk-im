@@ -25,7 +25,7 @@ aurosk-IM 是一个独立服务，运行所需组件：
 ```bash
 bash deploy.sh
 # 或远程执行（需仓库可公开访问，或通过 AUROSK_IM_REPO_URL 指定可克隆地址）：
-bash <(curl -sSL https://raw.githubusercontent.com/<owner>/<repo>/main/deploy.sh)
+bash <(curl -sSL https://raw.githubusercontent.com/aurosk-star/aurosk-im/main/deploy.sh)
 ```
 
 脚本支持三种模式：Docker Compose 单机（默认单节点集群）、Docker Compose 3 节点集群、仅生成 `config/im.generated.yaml`（本地二进制/自定义部署）。重复运行会读取现有 `.env` 作为默认值并备份旧文件。
@@ -222,7 +222,11 @@ Caddy 默认会自动处理 WebSocket 的 `Upgrade`/`Connection` 头与长连接
 | `cluster.node_id` | 空 | 节点唯一 ID；启用 cluster 时必填 |
 | `cluster.bind_addr` / `cluster.bind_port` | `0.0.0.0` / `7946` | memberlist gossip TCP/UDP 监听地址与端口 |
 | `cluster.advertise_addr` / `cluster.advertise_port` | 空 / `7946` | 对其他节点宣告的 gossip 地址；留空使用 bind 地址 |
-| `cluster.grpc_addr` | 空 | 节点间 gRPC 服务对外宣告地址（`host:port`）；启用 cluster 时必填，本节点监听其端口 |
+| `cluster.grpc_addr` | 空 | 节点间 gRPC 服务对外宣告地址（`host:port`）；启用 cluster 时必填。未配置 `grpc_listen_addr` 时直接监听该地址（含主机部分，如 `127.0.0.1:9090` 仅监听回环） |
+| `cluster.grpc_listen_addr` | 空 | 可选：显式指定 gRPC 监听地址（`host:port`），用于监听地址与对外宣告地址分离（如 `0.0.0.0:9090`） |
+| `cluster.grpc_tls_cert_file` / `grpc_tls_key_file` | 空 | 可选：gRPC 服务端/客户端证书与私钥文件，成对配置后启用 TLS |
+| `cluster.grpc_tls_ca_file` | 空 | 可选：CA 证书文件；与 cert/key 同时配置时启用 mTLS（校验客户端证书），客户端用于校验服务端 |
+| `cluster.grpc_tls_server_name` | 空 | 可选：客户端校验服务端证书使用的 ServerName（默认使用连接目标主机名） |
 | `cluster.internal_url` | 空 | 兼容字段，仅用于 `/internal/v1/cluster/nodes` 返回，可留空 |
 | `cluster.seeds` | 空列表 | 首次启动的 bootstrap gossip 地址列表（`host:7946`）；数据库初始化后以共享 MongoDB 中后台管理的 Seed 列表为准 |
 | `cluster.secret_key` | 无（启用 cluster 时必填） | gossip 加密密钥，长度必须为 16/24/32 字节 |
@@ -259,6 +263,11 @@ Caddy 默认会自动处理 WebSocket 的 `Upgrade`/`Connection` 头与长连接
 | `IM_CLUSTER_ADVERTISE_ADDR` | `cluster.advertise_addr` |
 | `IM_CLUSTER_ADVERTISE_PORT` | `cluster.advertise_port` |
 | `IM_CLUSTER_GRPC_ADDR` | `cluster.grpc_addr` |
+| `IM_CLUSTER_GRPC_LISTEN_ADDR` | `cluster.grpc_listen_addr` |
+| `IM_CLUSTER_GRPC_TLS_CERT_FILE` | `cluster.grpc_tls_cert_file` |
+| `IM_CLUSTER_GRPC_TLS_KEY_FILE` | `cluster.grpc_tls_key_file` |
+| `IM_CLUSTER_GRPC_TLS_CA_FILE` | `cluster.grpc_tls_ca_file` |
+| `IM_CLUSTER_GRPC_TLS_SERVER_NAME` | `cluster.grpc_tls_server_name` |
 | `IM_CLUSTER_INTERNAL_URL` | `cluster.internal_url` |
 | `IM_CLUSTER_SEEDS` | `cluster.seeds`（逗号分隔的 `host:7946`） |
 | `IM_CLUSTER_SECRET_KEY` | `cluster.secret_key` |
@@ -351,7 +360,8 @@ mongodb://im_app:强密码@im-mongo:27017/heart_im?replicaSet=rs0&authSource=hea
 每个 IM 节点对等，没有主从角色；MongoDB 副本集一主多从负责数据复制与自动选主。仓库提供 `deploy/docker-compose.cluster.yml` 作为 3 节点 MongoDB 副本集 + 3 个 IM 节点的示例编排（不依赖 Redis）。
 
 1. **所有实例共享同一个 MongoDB 副本集**（同一 `mongo.uri` 与 `mongo.database`，例如 `mongodb://mongo-1:27017,mongo-2:27017,mongo-3:27017/heart_im?replicaSet=rs0`）；每个节点可运行本地 `mongod` 作为副本集成员，写入统一由驱动路由到当前 Primary。
-2. **启用 `cluster` 配置**：每个节点设置唯一 `node_id`、`bind_port`（gossip TCP/UDP）、`grpc_addr`（节点间 gRPC 服务地址 `host:port`）、`secret_key`（16/24/32 字节 gossip 加密密钥）、`internal_token`（内部接口鉴权，至少 16 字符）；Seed 可在管理后台「集群节点」页动态添加/删除，并持久化到共享 MongoDB。
+2. **启用 `cluster` 配置**：每个节点设置唯一 `node_id`、`bind_port`（gossip TCP/UDP）、`grpc_addr`（节点间 gRPC 服务地址 `host:port`，默认同时作为监听地址，可用 `grpc_listen_addr` 分离）、`secret_key`（16/24/32 字节 gossip 加密密钥）、`internal_token`（内部接口鉴权，至少 16 字符）；Seed 可在管理后台「集群节点」页动态添加/删除，并持久化到共享 MongoDB。
+   - **安全建议**：生产环境应限制安全组仅放行节点间 gossip 端口（默认 7946 TCP/UDP）与 gRPC 端口（默认 9090）；建议配置 `grpc_tls_cert_file` / `grpc_tls_key_file` / `grpc_tls_ca_file` 启用 mTLS（并可用 `grpc_tls_server_name` 指定校验名称），未启用 TLS 时节点间为内网明文 gRPC。
 3. **节点发现**：节点启动后通过 memberlist（SWIM）加入集群，节点元数据携带 `grpc_addr`；任意节点的 `GET /internal/v1/cluster/nodes` 都返回当前完整存活节点列表，主程序问任意一个节点即可。
 4. **跨节点投递**：节点收到消息并写主库后，从 MongoDB `presence` 集合查询目标用户所在节点，再通过 gRPC `NodeService.Deliver` 推给目标节点；`disconnect_user` / `disconnect_app` 同样遍历节点调用 `NodeService.Disconnect`；监控数据通过 `NodeService.GetNodeInfo` 拉取。
 5. **在线状态**：存 MongoDB `presence` 集合（唯一索引 `(app_id, uid, node_id)` + `updated_at` TTL 60 秒），节点每 20 秒批量刷新本节点在线用户心跳；不再依赖 Redis `im:online:*`。
@@ -574,6 +584,10 @@ IM 仅提供**在线实时**投递：`/api/im/v1/push` 与聊天消息只向在�
 ## 14. 滚动升级与演练
 
 1. **兼容性**：新版本启动时 `EnsureIndexes` 使用迁移标记与 30 秒分布式锁执行一次性会话索引迁移，多实例并发启动不会重复删除/创建索引；后续版本继续使用新的迁移标记。
-2. **滚动顺序**：先升级 MongoDB 兼容版本（如需），再逐台替换 IM 实例；每台启动后等待 `/ready` 返回 200 并观察错误率与消息投递指标 5–10 分钟，再继续下一台。
-3. **配置变更**：密钥（`IM_TOKEN_SECRET` / `IM_ADMIN_TOKEN_SECRET`）轮换会导致旧 token 失效，需与客户端/管理端登录刷新窗口配合，建议先在低峰期执行。
-4. **升级演练**：在预发环境使用与生产同规模数据执行一次升级、回滚、MongoDB 备份恢复与 `im-migrate` 大数据量（百万级消息）演练，记录耗时与容量水位。
+2. **升级不兼容（gRPC 切换版本）**：
+   - 本版本已移除 `POST /internal/v1/deliver`、`POST /internal/v1/disconnect`、`GET /internal/v1/node/info`，节点间统一改用 gRPC `NodeService`。新旧版本节点无法互相投递/踢人，**不能新旧节点混跑**；需全量替换所有节点，或安排短暂停写窗口后再升级，或先引入双栈过渡版本。
+   - 单机 compose 现在默认 `IM_CLUSTER_ENABLED=true`，并强制要求 `IM_CLUSTER_SECRET_KEY`（16/24/32 字节）、`IM_INTERNAL_TOKEN`（至少 16 字符）与 `IM_CLUSTER_GRPC_ADDR`（默认 `im:9090`）。已有单机 `.env` 直接升级会因缺少变量启动失败：请升级前补齐这些变量（`deploy.sh` 会自动生成），或显式设置 `IM_CLUSTER_ENABLED=false` 退回纯单实例模式。
+   - 节点间需放行 gRPC 端口（默认 9090）；建议启用 mTLS 或至少通过安全组限制仅集群节点可达。
+3. **滚动顺序**：先升级 MongoDB 兼容版本（如需），再逐台替换 IM 实例；每台启动后等待 `/ready` 返回 200 并观察错误率与消息投递指标 5–10 分钟，再继续下一台。若跨 gRPC 不兼容版本升级，请先完成全量替换或停写窗口，不适用逐台混跑。
+4. **配置变更**：密钥（`IM_TOKEN_SECRET` / `IM_ADMIN_TOKEN_SECRET`）轮换会导致旧 token 失效，需与客户端/管理端登录刷新窗口配合，建议先在低峰期执行。
+5. **升级演练**：在预发环境使用与生产同规模数据执行一次升级、回滚、MongoDB 备份恢复与 `im-migrate` 大数据量（百万级消息）演练，记录耗时与容量水位；gRPC 版本需额外演练三节点投递/踢人/监控、单节点默认集群启动与回滚。

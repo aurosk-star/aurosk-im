@@ -917,7 +917,7 @@ GET /ws?token=<client_token>
 | `GET /api/admin/v1/apps` | 应用列表（`role=app` 仅返回自身应用），项字段：`id,name,disabled,created_at,rate_limit{per_minute,per_day}` |
 | `GET /api/admin/v1/overview?app_id=` | 监控总览（见下） |
 | `GET /api/admin/v1/online-users?app_id=&q=&limit=&offset=` | 在线用户列表：`{items:[{app_id,uid,nickname,avatar,instances,local}],total}`；`q` 匹配 uid 或昵称 |
-| `GET /api/admin/v1/nodes` | 集群节点：`{items:[{instance_id,status,started_at,last_heartbeat,online_connections,public_url,gossip_address,hostname,local,version}],total,alive}`；`status` 为 `alive` 或 `stale` |
+| `GET /api/admin/v1/nodes` | 集群节点：`{items:[{instance_id,status,started_at,last_heartbeat,online_connections,public_url,grpc_address,gossip_address,hostname,local,version}],total,alive}`；`status` 为 `alive` 或 `stale` |
 | `GET /api/admin/v1/cluster/seeds` | 仅超级管理员：集群 Seed 列表 `{items:[{address,created_by,created_at}],total}`；Seed 持久化在共享 MongoDB `cluster_seeds` 集合，所有节点每 5 秒同步并自动加入 |
 | `POST /api/admin/v1/cluster/seeds` | 仅超级管理员：新增 Seed，请求体 `{address}`（`host:port`，如 `192.168.1.21:17946`），返回 Seed 记录；当前节点立即尝试加入 |
 | `DELETE /api/admin/v1/cluster/seeds?address=` | 仅超级管理员：删除 Seed（不存在返回 404）；停止后续自动加入重试，已建立连接的节点仍由 memberlist 自行探测失效 |
@@ -1016,13 +1016,19 @@ GET /ws?token=<client_token>
 
 ### gRPC `aurosk.node.v1.NodeService`
 
-服务监听端口来自 `cluster.grpc_addr`，对外宣告地址通过 memberlist 元数据（`grpc_addr`）传播，节点间使用明文 gRPC（内网）。
+服务端默认监听 `cluster.grpc_addr`（含主机部分，例如 `127.0.0.1:9090` 仅监听回环；Docker 中 `im-1:9090` 绑定容器地址），也可通过 `cluster.grpc_listen_addr` 显式分离监听地址与对外宣告地址；对外宣告地址通过 memberlist 元数据（`grpc_addr`）传播。
+
+- **安全**：默认内网明文 gRPC；生产建议配置 `cluster.grpc_tls_cert_file` + `cluster.grpc_tls_key_file` 启用 TLS，再配置 `cluster.grpc_tls_ca_file` 启用 mTLS（客户端可用 `cluster.grpc_tls_server_name` 指定校验名称），并通过安全组仅放行节点间 9090 端口。
+- **健康检查与 keepalive**：注册标准 `grpc.health.v1.Health/Check`（返回 `SERVING`，不要求内部令牌；内部令牌为空时服务整体 `Unavailable`）；服务端/客户端启用 30 秒 keepalive 与 10 秒超时，服务端允许 10 秒以上 ping。
+- **鉴权**：除健康检查外，所有 RPC 需携带 metadata `x-internal-token: <token>`（或 `authorization: Bearer <token>`）；常量时间比较，错误令牌返回 `Unauthenticated`。
 
 | 方法 | 说明 |
 |---|---|
 | `Deliver(DeliverRequest) returns (DeliverResponse)` | 向本节点上的在线 WS 连接投递原始帧，不继续跨节点转发（避免循环）。`app_id`、`uid` 必填，`data` 为 WS 帧 JSON 字节。用户不在本节点或本地无连接时 `delivered=false`，消息已落库，由客户端重连 `sync` 补齐。 |
-| `Disconnect(DisconnectRequest) returns (DisconnectResponse)` | 强制断开本节点连接，用于管理端踢下线/禁用应用时跨节点广播。`action` 支持 `disconnect_user`（需 `uid`）与 `disconnect_app`（仅需 `app_id`）。 |
+| `Disconnect(DisconnectRequest) returns (DisconnectResponse)` | 强制断开本节点连接，用于管理端踢下线/禁用应用时跨节点并发广播。`action` 支持 `disconnect_user`（需 `uid`）与 `disconnect_app`（仅需 `app_id`）。 |
 | `GetNodeInfo(GetNodeInfoRequest) returns (GetNodeInfoResponse)` | 返回本节点监控信息（状态、启动时间、心跳、连接数、主机名、版本、gRPC 地址等）。 |
 | `ListNodes(ListNodesRequest) returns (ListNodesResponse)` | 返回当前存活节点列表（memberlist 视图）。 |
 
-原 HTTP 内部接口 `POST /internal/v1/deliver`、`POST /internal/v1/disconnect`、`GET /internal/v1/node/info` 已移除，统一由上述 gRPC 服务替代。
+节点客户端连接池按 target 复用 `grpc.ClientConn`，节点离开集群后自动清理（30 秒周期及广播/监控路径触发），`Hub.Close` 时统一关闭。
+
+原 HTTP 内部接口 `POST /internal/v1/deliver`、`POST /internal/v1/disconnect`、`GET /internal/v1/node/info` 已移除，统一由上述 gRPC 服务替代；该切换与旧版本节点不兼容，升级前请阅读 [docs/deployment.md 第 14 节](deployment.md#14-滚动升级与演练)。

@@ -6,6 +6,7 @@ import (
 	"net"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -123,22 +124,59 @@ func (h *Hub) DisconnectApp(appID string) {
 }
 
 func (h *Hub) broadcastCluster(req *nodev1.DisconnectRequest) {
+	h.pruneRPCConns()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
+	var wg sync.WaitGroup
 	for _, node := range h.cluster.Nodes() {
 		if node.Local || node.NodeID == h.instance || node.GRPCAddr == "" {
 			continue
 		}
-		client, err := h.rpc.client(node.GRPCAddr)
-		if err != nil {
-			slog.Warn("im internal disconnect dial failed", "action", req.GetAction(), "app_id", req.GetAppId(), "target", node.GRPCAddr, "error", err)
-			continue
-		}
-		callCtx := outgoingInternalContext(ctx, h.internalToken)
-		if _, err := client.Disconnect(callCtx, req); err != nil {
-			slog.Warn("im internal disconnect failed", "action", req.GetAction(), "app_id", req.GetAppId(), "target", node.GRPCAddr, "error", err)
+		wg.Add(1)
+		go func(target string) {
+			defer wg.Done()
+			client, err := h.rpc.client(target)
+			if err != nil {
+				slog.Warn("im internal disconnect dial failed", "action", req.GetAction(), "app_id", req.GetAppId(), "target", target, "error", err)
+				return
+			}
+			callCtx := outgoingInternalContext(ctx, h.internalToken)
+			if _, err := client.Disconnect(callCtx, req); err != nil {
+				slog.Warn("im internal disconnect failed", "action", req.GetAction(), "app_id", req.GetAppId(), "target", target, "error", err)
+			}
+		}(node.GRPCAddr)
+	}
+	wg.Wait()
+}
+
+func (h *Hub) pruneRPCConnsLoop() {
+	defer h.wg.Done()
+	defer recoverGoroutine("hub.pruneRPCConnsLoop")
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-h.ctx.Done():
+			return
+		case <-ticker.C:
+			h.pruneRPCConns()
 		}
 	}
+}
+
+// pruneRPCConns 清理已离开集群节点的 gRPC 连接，避免连接池无限增长。
+func (h *Hub) pruneRPCConns() {
+	if h == nil || h.cluster == nil || h.rpc == nil {
+		return
+	}
+	nodes := h.cluster.Nodes()
+	active := make(map[string]struct{}, len(nodes))
+	for _, n := range nodes {
+		if addr := strings.TrimSpace(n.GRPCAddr); addr != "" {
+			active[addr] = struct{}{}
+		}
+	}
+	h.rpc.prune(active)
 }
 
 // InternalToken 返回内部接口鉴权令牌。
@@ -162,6 +200,7 @@ func (h *Hub) ClusterNodes() []cluster.Node {
 }
 
 func (h *Hub) clusterNodeInfos(ctx context.Context) []NodeInfo {
+	h.pruneRPCConns()
 	nodes := h.cluster.Nodes()
 	now := time.Now().UTC()
 	out := make([]NodeInfo, len(nodes))

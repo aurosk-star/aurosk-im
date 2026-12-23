@@ -194,13 +194,17 @@ func run(configPath string) error {
 	}
 
 	hub := im.NewHub(im.HubOptions{
-		Presence:      store,
-		Cluster:       clusterIface,
-		PublicURL:     cfg.Server.PublicBaseURL,
-		PublicWSURL:   cfg.Server.PublicWSURL,
-		Version:       "0.1.0",
-		GRPCAddr:      cfg.Cluster.GRPCAddr,
-		InternalToken: cfg.Cluster.InternalToken,
+		Presence:          store,
+		Cluster:           clusterIface,
+		PublicURL:         cfg.Server.PublicBaseURL,
+		PublicWSURL:       cfg.Server.PublicWSURL,
+		Version:           "0.1.0",
+		GRPCAddr:          cfg.Cluster.GRPCAddr,
+		InternalToken:     cfg.Cluster.InternalToken,
+		GRPCTLSCertFile:   cfg.Cluster.GRPCTLSCertFile,
+		GRPCTLSKeyFile:    cfg.Cluster.GRPCTLSKeyFile,
+		GRPCTLSCAFile:     cfg.Cluster.GRPCTLSCAFile,
+		GRPCTLSServerName: cfg.Cluster.GRPCTLSServerName,
 	})
 	auth := im.NewAuth(cfg.Auth.TokenSecret, ttl)
 	adminAuth := im.NewAdminAuth(cfg.Auth.AdminTokenSecret, adminTTL, cfg.Admin.Username, cfg.Admin.Password)
@@ -232,19 +236,29 @@ func run(configPath string) error {
 
 	var grpcSrv *grpc.Server
 	if cfg.Cluster.Enabled {
-		_, portStr, err := net.SplitHostPort(cfg.Cluster.GRPCAddr)
-		if err != nil {
-			return fmt.Errorf("invalid cluster grpc_addr: %w", err)
+		listenAddr := strings.TrimSpace(cfg.Cluster.GRPCListenAddr)
+		if listenAddr == "" {
+			listenAddr = strings.TrimSpace(cfg.Cluster.GRPCAddr)
 		}
-		grpcLis, err := net.Listen("tcp", ":"+portStr)
+		grpcLis, err := net.Listen("tcp", listenAddr)
 		if err != nil {
-			return fmt.Errorf("listen cluster grpc: %w", err)
+			return fmt.Errorf("listen cluster grpc %s: %w", listenAddr, err)
 		}
-		grpcSrv = im.NewNodeGRPCServer(hub, cfg.Cluster.InternalToken)
+		grpcSrv, err = im.NewNodeGRPCServerWithOptions(hub, im.NodeGRPCOptions{
+			InternalToken: cfg.Cluster.InternalToken,
+			TLSCertFile:   cfg.Cluster.GRPCTLSCertFile,
+			TLSKeyFile:    cfg.Cluster.GRPCTLSKeyFile,
+			TLSCAFile:     cfg.Cluster.GRPCTLSCAFile,
+		})
+		if err != nil {
+			_ = grpcLis.Close()
+			return fmt.Errorf("create cluster grpc server: %w", err)
+		}
 		go func() {
 			slog.Info("IM cluster grpc listening",
 				"listen", grpcLis.Addr().String(),
 				"advertise", cfg.Cluster.GRPCAddr,
+				"tls", strings.TrimSpace(cfg.Cluster.GRPCTLSCertFile) != "",
 			)
 			if err := grpcSrv.Serve(grpcLis); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
 				slog.Error("cluster grpc serve error", "error", err)
