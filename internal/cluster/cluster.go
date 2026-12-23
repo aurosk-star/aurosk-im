@@ -120,7 +120,8 @@ func New(opts Options) (*Manager, error) {
 	if opts.BindPort > 0 {
 		cfg.BindPort = opts.BindPort
 	}
-	if adv := strings.TrimSpace(opts.AdvertiseAddr); adv != "" {
+	adv := strings.TrimSpace(opts.AdvertiseAddr)
+	if adv != "" && !strings.EqualFold(adv, "auto") {
 		cfg.AdvertiseAddr = adv
 	} else if auto := resolveAdvertiseAddr(cfg.BindAddr); auto != "" {
 		cfg.AdvertiseAddr = auto

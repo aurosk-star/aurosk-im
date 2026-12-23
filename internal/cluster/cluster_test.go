@@ -243,6 +243,11 @@ func TestChooseAdvertiseIPv4(t *testing.T) {
 	if got := resolveAdvertiseAddr("127.0.0.1"); got != "" {
 		t.Fatalf("explicit bind address should not auto-detect, got %q", got)
 	}
+	autoMgr, err := New(Options{NodeID: "auto-node", BindAddr: "127.0.0.1", BindPort: freePort(t), AdvertiseAddr: "auto", GRPCAddr: "127.0.0.1:19090"})
+	if err != nil {
+		t.Fatalf("auto advertise should fall back to bind address: %v", err)
+	}
+	defer autoMgr.Leave()
 }
 
 func waitFor(t *testing.T, timeout time.Duration, cond func() bool) {

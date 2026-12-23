@@ -235,7 +235,7 @@ Caddy 默认会自动处理 WebSocket 的 `Upgrade`/`Connection` 头与长连接
 | `cluster.enabled` | 示例/编排默认 `true`（代码未配置时 `false`） | 是否启用 memberlist 去中心化节点发现与节点间 gRPC 直连投递；默认即单节点集群，`seeds` 留空时为 1 个成员 |
 | `cluster.node_id` | 空 | 节点唯一 ID；启用 cluster 时必填 |
 | `cluster.bind_addr` / `cluster.bind_port` | `0.0.0.0` / `7946` | memberlist gossip TCP/UDP 监听地址与端口 |
-| `cluster.advertise_addr` / `cluster.advertise_port` | 空 / `7946` | 对其他节点宣告的 gossip 地址；留空使用 bind 地址 |
+| `cluster.advertise_addr` / `cluster.advertise_port` | 空 / `7946` | 对其他节点宣告的 gossip 地址；留空使用 bind 地址，`auto` 自动探测非回环 IPv4（容器集群推荐） |
 | `cluster.grpc_addr` | 空 | 节点间 gRPC 服务对外宣告地址（`host:port`）；启用 cluster 时必填。未配置 `grpc_listen_addr` 时直接监听该地址（含主机部分，如 `127.0.0.1:9090` 仅监听回环） |
 | `cluster.grpc_listen_addr` | 空 | 可选：显式指定 gRPC 监听地址（`host:port`），用于监听地址与对外宣告地址分离（如 `0.0.0.0:9090`） |
 | `cluster.grpc_tls_cert_file` / `grpc_tls_key_file` | 空 | 可选：gRPC 服务端/客户端证书与私钥文件，成对配置后启用 TLS |

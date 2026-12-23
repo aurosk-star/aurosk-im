@@ -33,7 +33,7 @@ cluster:
   # memberlist gossip 监听地址与端口（TCP/UDP 同端口）
   bind_addr: 0.0.0.0
   bind_port: 7946
-  # 对外宣告地址；单机保持 127.0.0.1，多机部署填本节点内网 IP/主机名
+  # 对外宣告地址；单机保持 127.0.0.1，多机部署填本节点内网 IP/主机名，auto 表示自动探测非回环 IPv4
   advertise_addr: 127.0.0.1
   advertise_port: 7946
   # 节点间 gRPC 服务对外宣告地址（host:port），启用 cluster 时必填；默认同时作为监听地址
