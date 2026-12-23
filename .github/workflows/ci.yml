@@ -74,3 +74,38 @@ jobs:
         run: |
           bash ../scripts/build-adminui.sh
           git diff --exit-code -- ../internal/adminui/dist
+
+  sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sdk/go/go.mod
+          cache: false
+      - name: Go SDK test
+        working-directory: sdk/go
+        run: go test ./... && go vet ./...
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            sdk/node/package-lock.json
+            sdk/js/package-lock.json
+      - name: Node SDK test
+        working-directory: sdk/node
+        run: |
+          npm ci
+          npm test
+      - name: JS SDK test
+        working-directory: sdk/js
+        run: |
+          npm ci
+          npm test
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: PHP SDK test
+        run: php sdk/php/tests/run.php

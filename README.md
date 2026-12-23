@@ -52,12 +52,19 @@ aurosk-IM/
 │   ├── api.md                  # HTTP API 与 WebSocket 协议
 │   ├── deployment.md           # 部署、反向代理、多实例、灰度与回滚
 │   └── migration.md            # 数据迁移指南
+├── sdk/
+│   ├── README.md               # SDK 总览、仓库地址、安装/测试/发版说明
+│   ├── go/                     # 对应 github.com/aurosk-star/im-sdk-go
+│   ├── node/                   # 对应 github.com/aurosk-star/im-sdk-node
+│   ├── php/                    # 对应 github.com/aurosk-star/im-sdk-php
+│   └── js/                     # 对应 github.com/aurosk-star/im-sdk-js
 ├── scripts/
 │   ├── smoke.sh                # curl 冒烟脚本
 │   ├── check-boundaries.sh     # 依赖边界检查（禁止依赖主服务内部包）
-│   └── check-coverage.sh       # 分包子句覆盖率门禁（默认 >= 80%）
+│   ├── check-coverage.sh       # 分包子句覆盖率门禁（默认 >= 80%）
+│   └── sync-sdks.sh            # 从独立 GitHub 仓库同步 sdk/ 副本
 ├── deploy.sh                   # 交互式部署引导脚本（单实例/集群/仅生成配置）
-├── .github/workflows/ci.yml    # CI：构建、vet、race 测试、覆盖率门禁、镜像构建/扫描、admin-web 构建
+├── .github/workflows/ci.yml    # CI：构建、vet、race 测试、覆盖率门禁、镜像构建/扫描、admin-web 与 SDK 测试
 ├── go.mod
 └── go.sum
 ```
@@ -211,16 +218,25 @@ go test ./...
 # 覆盖率（每个 internal/* 包要求 >= 80%，需带集成环境运行）
 go test ./... -coverprofile=coverage.out
 ./scripts/check-coverage.sh coverage.out 80
+
+# SDK 副本测试（独立仓库负责正式发版，见 sdk/README.md）
+cd sdk/go && go test ./...
+cd sdk/node && npm ci && npm test
+cd sdk/js && npm ci && npm test
+php sdk/php/tests/run.php
 ```
 
 ## SDK
 
-各语言 SDK 独立仓库维护：
+SDK 文件统一放在 [`sdk/`](sdk/README.md) 下，同时各自维护独立 GitHub 仓库（独立仓库为发布源，通过 `scripts/sync-sdks.sh` 同步到本目录）：
 
+- SDK 总览、安装、测试与 CI 发版说明：[sdk/README.md](sdk/README.md)
 - Go 服务端 SDK：[aurosk-star/im-sdk-go](https://github.com/aurosk-star/im-sdk-go)
 - Node.js / TypeScript 服务端 SDK：[aurosk-star/im-sdk-node](https://github.com/aurosk-star/im-sdk-node)
 - PHP 服务端 SDK：[aurosk-star/im-sdk-php](https://github.com/aurosk-star/im-sdk-php)
 - TypeScript 客户端 SDK（浏览器 / React Native）：[aurosk-star/im-sdk-js](https://github.com/aurosk-star/im-sdk-js)
+
+发版由独立仓库 CI 完成：普通 push 仅测试；推送 `vX.Y.Z` tag 或在 Actions 手动触发 `Release` 后，CI 校验版本、测试、构建生产包与 `SHA256SUMS` 并创建/更新 GitHub Release。
 
 ## 数据迁移与文档
 

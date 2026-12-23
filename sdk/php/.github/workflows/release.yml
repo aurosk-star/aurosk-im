@@ -1,0 +1,69 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version without leading v (e.g. 1.0.1)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Resolve and validate version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+            VERSION="${VERSION#v}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          PKG_VERSION="$(php -r '$c=json_decode(file_get_contents("composer.json"), true); echo $c["version"] ?? "";')"
+          if [ "$VERSION" != "$PKG_VERSION" ]; then
+            echo "release version ($VERSION) != composer.json version ($PKG_VERSION)" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+      - run: php tests/run.php
+      - name: Prepare production package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tar -czf "im-sdk-php-${VERSION}.tar.gz" composer.json README.md LICENSE src
+          sha256sum "im-sdk-php-${VERSION}.tar.gz" > SHA256SUMS
+      - name: Trigger Packagist update (optional)
+        env:
+          PACKAGIST_TOKEN: ${{ secrets.PACKAGIST_TOKEN }}
+        run: |
+          if [ -n "$PACKAGIST_TOKEN" ]; then
+            curl -fsS -X POST https://packagist.org/api/update-package \
+              -H "Content-Type: application/json" \
+              -d "{\"repository\":{\"url\":\"https://github.com/aurosk-star/im-sdk-php\"},\"token\":\"$PACKAGIST_TOKEN\"}" >/dev/null
+          else
+            echo "PACKAGIST_TOKEN not configured; skip Packagist API update (GitHub tag webhook still applies)"
+          fi
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" im-sdk-php-*.tar.gz SHA256SUMS --clobber
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "im-sdk-php $TAG" --notes "Production package for aurosk-star/im-sdk-php $TAG." im-sdk-php-*.tar.gz SHA256SUMS
+          else
+            gh release create "$TAG" --title "im-sdk-php $TAG" --notes "Production package for aurosk-star/im-sdk-php $TAG." im-sdk-php-*.tar.gz SHA256SUMS
+          fi

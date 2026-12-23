@@ -1,0 +1,41 @@
+{
+    "name": "aurosk-star/im-sdk-php",
+    "version": "1.0.0",
+    "description": "Server-side SDK for the aurosk-IM server API (/api/im/v1)",
+    "type": "library",
+    "license": "Apache-2.0",
+    "homepage": "https://github.com/aurosk-star/im-sdk-php",
+    "support": {
+        "source": "https://github.com/aurosk-star/im-sdk-php",
+        "issues": "https://github.com/aurosk-star/im-sdk-php/issues"
+    },
+    "keywords": [
+        "aurosk",
+        "im",
+        "sdk",
+        "chat",
+        "messaging"
+    ],
+    "authors": [
+        {
+            "name": "aurosk-star"
+        }
+    ],
+    "require": {
+        "php": ">=7.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Aurosk\\IM\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "php tests/run.php"
+    },
+    "archive": {
+        "exclude": [
+            "tests",
+            "*.tgz"
+        ]
+    }
+}

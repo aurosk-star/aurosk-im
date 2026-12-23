@@ -1,0 +1,53 @@
+{
+  "name": "@aurosk-star/im-sdk-node",
+  "version": "1.0.0",
+  "description": "Server-side SDK for the aurosk-IM server API (/api/im/v1)",
+  "license": "Apache-2.0",
+  "author": "aurosk-star",
+  "keywords": [
+    "aurosk",
+    "im",
+    "sdk",
+    "chat",
+    "messaging"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aurosk-star/im-sdk-node.git"
+  },
+  "homepage": "https://github.com/aurosk-star/im-sdk-node#readme",
+  "bugs": {
+    "url": "https://github.com/aurosk-star/im-sdk-node/issues"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.mjs",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}
