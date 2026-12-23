@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version without leading v (e.g. 1.0.0)'
+        description: 'Release version without leading v (e.g. 0.0.2)'
         required: true
 
 permissions:

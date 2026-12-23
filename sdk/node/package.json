@@ -1,6 +1,6 @@
 {
   "name": "@aurosk-star/im-sdk-node",
-  "version": "1.0.0",
+  "version": "0.0.2",
   "description": "Server-side SDK for the aurosk-IM server API (/api/im/v1)",
   "license": "Apache-2.0",
   "author": "aurosk-star",

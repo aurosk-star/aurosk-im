@@ -8,7 +8,7 @@
 [aurosk-IM](https://github.com/aurosk-star/aurosk-im) 服务端 API（`/api/im/v1`）的 Node.js/TypeScript SDK，零运行时依赖，要求 Node.js >= 18。
 
 - 仓库地址：https://github.com/aurosk-star/im-sdk-node
-- 当前版本：`1.0.0`（Apache-2.0）
+- 当前版本：`0.0.2`（Apache-2.0）
 - 相关仓库：[aurosk-im](https://github.com/aurosk-star/aurosk-im) · [im-sdk-go](https://github.com/aurosk-star/im-sdk-go) · [im-sdk-php](https://github.com/aurosk-star/im-sdk-php) · [im-sdk-js](https://github.com/aurosk-star/im-sdk-js)
 
 ## 安装
@@ -106,7 +106,7 @@ npm test        # 编译并运行 node --test
 
 ## 生产包、版本与发版
 
-- 当前版本 `1.0.0`，遵循语义化版本；协议不兼容变更升级主版本号。
+- 当前版本 `0.0.2`，遵循语义化版本。
 - **普通 push / PR 只运行 CI 测试与构建，不会发版。**
 - 发版由 CI 完成：推送 `vX.Y.Z` 标签（或在 Actions 手动触发 `Release` 并填写版本号），CI 校验 tag 与 `package.json` 版本一致后执行测试、打包、生成 `SHA256SUMS`，创建/更新 GitHub Release 并上传资产。
 - 生产包：GitHub Release 资产 `im-sdk-node-X.Y.Z.tgz`；本地可用 `npm pack` 验证。

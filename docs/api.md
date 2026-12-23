@@ -971,7 +971,7 @@ Sec-WebSocket-Protocol: heart-im, token.<client_token>
     "uptime_seconds": 3600,
     "instance_id": "im-1",
     "started_at": "2026-01-02T00:00:00Z",
-    "version": "0.1.0"
+    "version": "0.0.2"
   },
   "dependencies": {
     "mongo": {"ok": true, "latency_ms": 1}
@@ -1008,7 +1008,7 @@ Sec-WebSocket-Protocol: heart-im, token.<client_token>
         "internal_url": "http://10.0.0.11:8081",
         "public_base_url": "https://im-1.example.com",
         "public_ws_url": "wss://im-1.example.com/ws",
-        "version": "0.1.0",
+        "version": "0.0.2",
         "status": "alive",
         "local": true
       }

@@ -9,7 +9,7 @@
 [aurosk-IM](https://github.com/aurosk-star/aurosk-im) 服务端 API（`/api/im/v1`）与集群节点目录的 Go SDK，仅依赖标准库，要求 Go 1.21+。
 
 - 仓库地址：https://github.com/aurosk-star/im-sdk-go
-- 当前版本：`v1.0.0`（Apache-2.0）
+- 当前版本：`v0.0.2`（Apache-2.0）
 - 相关仓库：[aurosk-im](https://github.com/aurosk-star/aurosk-im) · [im-sdk-node](https://github.com/aurosk-star/im-sdk-node) · [im-sdk-php](https://github.com/aurosk-star/im-sdk-php) · [im-sdk-js](https://github.com/aurosk-star/im-sdk-js)
 
 ## 安装
@@ -119,7 +119,7 @@ go test ./...
 
 ## 生产包、版本与发版
 
-- 当前版本 `v1.0.0`，遵循语义化版本；协议不兼容变更升级主版本号。
+- 当前版本 `v0.0.2`，遵循语义化版本。
 - **普通 push / PR 只运行 CI 测试与构建，不会发版。**
 - 发版由 CI 完成：推送 `vX.Y.Z` 标签（或在 Actions 手动触发 `Release` 并填写版本号），CI 执行测试、生成源码生产包与 `SHA256SUMS`，创建/更新 GitHub Release 并上传资产，同时该 tag 作为 Go 模块版本。
 - 生产包：GitHub Release 资产 `im-sdk-go-X.Y.Z.tar.gz`；Go 模块通过 `go get github.com/aurosk-star/im-sdk-go@vX.Y.Z` 使用。

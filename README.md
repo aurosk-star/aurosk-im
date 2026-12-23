@@ -132,7 +132,7 @@ IM_APP_KEY="$IM_BOOTSTRAP_APP_KEY" bash scripts/smoke.sh
 ```bash
 docker pull ghcr.io/aurosk-star/aurosk-im:latest
 # 或指定版本
-docker pull ghcr.io/aurosk-star/aurosk-im:1.0.0
+docker pull ghcr.io/aurosk-star/aurosk-im:0.0.2
 ```
 
 镜像入口与 `/etc/im/im.yaml` 默认配置与 Compose 部署一致，可直接配合 `deploy/docker-compose.im.yml` 使用。

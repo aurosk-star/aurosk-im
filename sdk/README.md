@@ -6,15 +6,15 @@
 
 | SDK | 目录 | GitHub 仓库 | 包名 / 模块 | 安装方式 | 当前版本 | 生产包（GitHub Release） |
 |---|---|---|---|---|---|---|
-| Go 服务端 SDK | [`sdk/go`](go/) | https://github.com/aurosk-star/im-sdk-go | `github.com/aurosk-star/im-sdk-go` | `go get github.com/aurosk-star/im-sdk-go@v1.0.0` | `v1.0.0` | `im-sdk-go-1.0.0.tar.gz` |
-| Node.js/TypeScript 服务端 SDK | [`sdk/node`](node/) | https://github.com/aurosk-star/im-sdk-node | `@aurosk-star/im-sdk-node` | GitHub Packages：`npm install @aurosk-star/im-sdk-node` | `1.0.0` | `im-sdk-node-1.0.0.tgz` |
-| PHP 服务端 SDK | [`sdk/php`](php/) | https://github.com/aurosk-star/im-sdk-php | `aurosk-star/im-sdk-php` | `composer require aurosk-star/im-sdk-php` | `1.0.0` | `im-sdk-php-1.0.0.tar.gz` |
-| 客户端 JS/TS SDK | [`sdk/js`](js/) | https://github.com/aurosk-star/im-sdk-js | `@aurosk-star/im-sdk-js` | GitHub Packages：`npm install @aurosk-star/im-sdk-js` | `2.0.0` | `im-sdk-js-2.0.0.tgz` |
+| Go 服务端 SDK | [`sdk/go`](go/) | https://github.com/aurosk-star/im-sdk-go | `github.com/aurosk-star/im-sdk-go` | `go get github.com/aurosk-star/im-sdk-go@v0.0.2` | `v0.0.2` | `im-sdk-go-0.0.2.tar.gz` |
+| Node.js/TypeScript 服务端 SDK | [`sdk/node`](node/) | https://github.com/aurosk-star/im-sdk-node | `@aurosk-star/im-sdk-node` | GitHub Packages：`npm install @aurosk-star/im-sdk-node` | `0.0.2` | `im-sdk-node-0.0.2.tgz` |
+| PHP 服务端 SDK | [`sdk/php`](php/) | https://github.com/aurosk-star/im-sdk-php | `aurosk-star/im-sdk-php` | `composer require aurosk-star/im-sdk-php` | `0.0.2` | `im-sdk-php-0.0.2.tar.gz` |
+| 客户端 JS/TS SDK | [`sdk/js`](js/) | https://github.com/aurosk-star/im-sdk-js | `@aurosk-star/im-sdk-js` | GitHub Packages：`npm install @aurosk-star/im-sdk-js` | `0.0.2` | `im-sdk-js-0.0.2.tgz` |
 
 所有 SDK 统一：
 
 - 许可证：Apache-2.0
-- 版本策略：语义化版本；各 SDK 独立升级，当前 Go/Node/PHP 为 `v1.0.0`，JS/TS 为 `v2.0.0`（WS 握手协议变更），不兼容变更升级主版本号
+- 版本策略：语义化版本；当前全部 SDK 统一为 `v0.0.2`
 - README 徽标：CI、Release、Downloads、License，均指向对应 GitHub 仓库
 - 包元数据：`repository` / `homepage` / `bugs` 均指向对应 GitHub 仓库
 - 生产包校验：GitHub Release 同时提供 `SHA256SUMS`

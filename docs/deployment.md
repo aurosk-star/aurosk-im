@@ -30,7 +30,7 @@ bash <(curl -sSL https://raw.githubusercontent.com/aurosk-star/aurosk-im/main/de
 
 脚本支持三种部署模式：Docker Compose 单机（默认单节点集群）、Docker Compose 3 节点集群、仅生成 `config/im.generated.yaml`（本地二进制/自定义部署）；Compose 模式还可选择镜像来源：
 
-- **GHCR 预构建镜像（默认）**：`docker compose pull` 后 `docker compose up -d`，默认镜像 `ghcr.io/aurosk-star/aurosk-im:latest`，支持 `amd64/arm64`，可通过 `IM_IMAGE` 指定版本（如 `ghcr.io/aurosk-star/aurosk-im:1.0.0`）。
+- **GHCR 预构建镜像（默认）**：`docker compose pull` 后 `docker compose up -d`，默认镜像 `ghcr.io/aurosk-star/aurosk-im:latest`，支持 `amd64/arm64`，可通过 `IM_IMAGE` 指定版本（如 `ghcr.io/aurosk-star/aurosk-im:0.0.2`）。
 - **本地源码构建**：`docker compose up -d --build`，由 `deploy/Dockerfile` 构建本地镜像。
 
 重复运行会读取现有 `.env` 作为默认值并备份旧文件；`AUROSK_IMAGE_MODE=1|2` 可预设镜像来源，`IM_IMAGE` 可指定镜像地址。脚本执行 `docker compose` 时会自动传入 `--env-file .env`；若之后在仓库根目录手动复跑 compose，请同样加上 `--env-file .env`（或显式导出环境变量）。
@@ -55,7 +55,7 @@ export IM_PUBLIC_WS_URL="wss://im.example.com/ws"
 export IM_ORIGIN_WHITELIST="https://heart.example.com,http://localhost:*"
 
 # 方式 A：使用 GHCR 预构建镜像（推荐）
-export IM_IMAGE="ghcr.io/aurosk-star/aurosk-im:1.0.0"   # 或 :latest
+export IM_IMAGE="ghcr.io/aurosk-star/aurosk-im:0.0.2"   # 或 :latest
 docker compose -f deploy/docker-compose.im.yml pull
 docker compose -f deploy/docker-compose.im.yml up -d
 

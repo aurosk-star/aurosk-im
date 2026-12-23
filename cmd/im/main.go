@@ -144,7 +144,7 @@ func run(configPath string) error {
 			InternalURL:   cfg.Cluster.InternalURL,
 			PublicBaseURL: cfg.Server.PublicBaseURL,
 			PublicWSURL:   cfg.Server.PublicWSURL,
-			Version:       "0.1.0",
+			Version:       "0.0.2",
 			Seeds:         initialSeeds,
 			SecretKey:     cfg.Cluster.SecretKey,
 		})
@@ -198,7 +198,7 @@ func run(configPath string) error {
 		Cluster:           clusterIface,
 		PublicURL:         cfg.Server.PublicBaseURL,
 		PublicWSURL:       cfg.Server.PublicWSURL,
-		Version:           "0.1.0",
+		Version:           "0.0.2",
 		GRPCAddr:          cfg.Cluster.GRPCAddr,
 		InternalToken:     cfg.Cluster.InternalToken,
 		GRPCTLSCertFile:   cfg.Cluster.GRPCTLSCertFile,
